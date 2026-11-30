@@ -11,12 +11,14 @@ import (
 type Server struct {
 	router           *chi.Mux
 	inventoryHandler *handlers.InventoryHandler
+	customerHandler  *handlers.CustomerHandler
 }
 
-func NewServer(invH *handlers.InventoryHandler) *Server {
+func NewServer(invH *handlers.InventoryHandler, cusH *handlers.CustomerHandler) *Server {
 	return &Server{
 		router:           chi.NewRouter(),
 		inventoryHandler: invH,
+		customerHandler:  cusH,
 	}
 }
 
@@ -29,6 +31,7 @@ func (s *Server) Setup() *chi.Mux {
 	s.router.Use(middleware.Timeout(60 * time.Second))
 
 	s.router.Mount("/inventory", s.inventoryRoutes())
+	s.router.Mount("/customers", s.customerRoutes())
 
 	return s.router
 }
