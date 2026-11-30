@@ -10,6 +10,7 @@ import (
 	"github.com/JesusEugenio/MitSys/internal/models"
 	"github.com/JesusEugenio/MitSys/internal/service"
 	"github.com/JesusEugenio/MitSys/internal/tmpls"
+	"github.com/go-chi/chi/v5"
 )
 
 type CustomerHandler struct {
@@ -22,7 +23,7 @@ func NewCustomerHandler(s service.CustomerService, t tmpls.Cache) *CustomerHandl
 }
 
 func (h *CustomerHandler) GetCustomerByID(w http.ResponseWriter, r *http.Request) {
-	idStr := strings.TrimSpace(r.URL.Query().Get("id"))
+	idStr := strings.TrimSpace(chi.URLParam(r, "id"))
 	if idStr == "" {
 		http.Error(w, "el ID del cliente es obligatorio", http.StatusBadRequest)
 		return
@@ -107,6 +108,9 @@ func (h *CustomerHandler) CreateCustomer(w http.ResponseWriter, r *http.Request)
 		http.Error(w, "error al registrar el cliente", http.StatusInternalServerError)
 		return
 	}
+
+	w.Header().Set("HX-Redirect", "/customers")
+	w.WriteHeader(http.StatusOK)
 }
 
 func (h *CustomerHandler) CreateCustomerForm(w http.ResponseWriter, r *http.Request) {
@@ -114,13 +118,7 @@ func (h *CustomerHandler) CreateCustomerForm(w http.ResponseWriter, r *http.Requ
 }
 
 func (h *CustomerHandler) UpdateCustomer(w http.ResponseWriter, r *http.Request) {
-	err := r.ParseForm()
-	if err != nil {
-		http.Error(w, "error leyendo formulario", http.StatusBadRequest)
-		return
-	}
-
-	idStr := strings.TrimSpace(r.Form.Get("customer_id"))
+	idStr := strings.TrimSpace(chi.URLParam(r, "id"))
 	if idStr == "" {
 		http.Error(w, "el ID del cliente es obligatorio", http.StatusBadRequest)
 		return
@@ -129,6 +127,12 @@ func (h *CustomerHandler) UpdateCustomer(w http.ResponseWriter, r *http.Request)
 	id, err := strconv.Atoi(idStr)
 	if err != nil || id <= 0 {
 		http.Error(w, "el ID del cliente no es válido", http.StatusBadRequest)
+		return
+	}
+
+	err = r.ParseForm()
+	if err != nil {
+		http.Error(w, "error leyendo formulario", http.StatusBadRequest)
 		return
 	}
 
@@ -176,10 +180,13 @@ func (h *CustomerHandler) UpdateCustomer(w http.ResponseWriter, r *http.Request)
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+
+	w.Header().Set("HX-Redirect", "/customers")
+	w.WriteHeader(http.StatusOK)
 }
 
 func (h *CustomerHandler) UpdateCustomerForm(w http.ResponseWriter, r *http.Request) {
-	idStr := strings.TrimSpace(r.URL.Query().Get("id"))
+	idStr := strings.TrimSpace(chi.URLParam(r, "id"))
 	if idStr == "" {
 		http.Error(w, "el ID del cliente es obligatorio", http.StatusBadRequest)
 		return
@@ -202,13 +209,7 @@ func (h *CustomerHandler) UpdateCustomerForm(w http.ResponseWriter, r *http.Requ
 }
 
 func (h *CustomerHandler) DeleteCustomer(w http.ResponseWriter, r *http.Request) {
-	err := r.ParseForm()
-	if err != nil {
-		http.Error(w, "error leyendo formulario", http.StatusBadRequest)
-		return
-	}
-
-	idStr := strings.TrimSpace(r.Form.Get("customer_id"))
+	idStr := strings.TrimSpace(chi.URLParam(r, "id"))
 	if idStr == "" {
 		http.Error(w, "el ID del cliente es obligatorio", http.StatusBadRequest)
 		return
@@ -226,4 +227,7 @@ func (h *CustomerHandler) DeleteCustomer(w http.ResponseWriter, r *http.Request)
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+
+	w.Header().Set("HX-Redirect", "/customers")
+	w.WriteHeader(http.StatusOK)
 }
