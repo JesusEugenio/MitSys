@@ -10,8 +10,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-var ErrCustomerNotFound = errors.New("cliente no encontrado")
-
 type CustomerStore interface {
 	ListCustomers(ctx context.Context, search string) ([]models.Customer, error)
 	GetCustomerByID(ctx context.Context, id int) (models.Customer, error)
@@ -65,7 +63,7 @@ func (s *customerStore) GetCustomerByID(ctx context.Context, id int) (models.Cus
 	err := s.db.QueryRow(ctx, query, id).Scan(&c.ID, &c.FullName, &c.Address, &c.Phone, &c.IsActive)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) || errors.Is(err, sql.ErrNoRows) {
-			return models.Customer{}, ErrCustomerNotFound
+			return models.Customer{}, fmt.Errorf("client not found")
 		}
 		return models.Customer{}, fmt.Errorf("error getting customer: %w", err)
 	}
@@ -97,7 +95,7 @@ func (s *customerStore) UpdateCustomer(ctx context.Context, c models.Customer) e
 		return fmt.Errorf("error updating customer: %w", err)
 	}
 	if res.RowsAffected() == 0 {
-		return ErrCustomerNotFound
+		return fmt.Errorf("client not found")
 	}
 	return nil
 }
@@ -110,7 +108,7 @@ func (s *customerStore) DeleteCustomer(ctx context.Context, id int) error {
 		return fmt.Errorf("error deactivating customer: %w", err)
 	}
 	if res.RowsAffected() == 0 {
-		return ErrCustomerNotFound
+		return fmt.Errorf("client not found")
 	}
 	return nil
 }
