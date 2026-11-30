@@ -5,5 +5,4 @@ type Customer struct {
 	FullName string
 	Address  string
 	Phone    string
-	IsActive bool
 }

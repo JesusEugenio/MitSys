@@ -20,14 +20,14 @@ type mockCustomerService struct {
 }
 
 func (m *mockCustomerService) ListCustomers(ctx context.Context, search string) ([]models.Customer, error) {
-	return []models.Customer{{ID: 100, FullName: "Carlos Ruiz", IsActive: true}}, m.err
+	return []models.Customer{{ID: 100, FullName: "Carlos Ruiz"}}, m.err
 }
 
 func (m *mockCustomerService) GetCustomerByID(ctx context.Context, id int) (models.Customer, error) {
 	if m.err != nil {
 		return models.Customer{}, m.err
 	}
-	return models.Customer{ID: id, FullName: "Carlos Ruiz", IsActive: true}, nil
+	return models.Customer{ID: id, FullName: "Carlos Ruiz"}, nil
 }
 
 func (m *mockCustomerService) CreateCustomer(ctx context.Context, c models.Customer) (int, error) {
@@ -127,21 +127,5 @@ func TestUpdateCustomerHandler(t *testing.T) {
 	h.UpdateCustomer(rec, getID(httptest.NewRequest(http.MethodPut, "/customers/update/abc", nil), "abc"))
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("UpdateCustomer invalid id status = %d, want 400", rec.Code)
-	}
-}
-
-func TestDeleteCustomerHandler(t *testing.T) {
-	h := NewCustomerHandler(&mockCustomerService{}, newTestCache())
-
-	rec := httptest.NewRecorder()
-	h.DeleteCustomer(rec, getID(httptest.NewRequest(http.MethodDelete, "/customers/delete/100", nil), "100"))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("DeleteCustomer status = %d, want 200", rec.Code)
-	}
-
-	rec = httptest.NewRecorder()
-	h.DeleteCustomer(rec, getID(httptest.NewRequest(http.MethodDelete, "/customers/delete/abc", nil), "abc"))
-	if rec.Code != http.StatusBadRequest {
-		t.Fatalf("DeleteCustomer invalid id status = %d, want 400", rec.Code)
 	}
 }

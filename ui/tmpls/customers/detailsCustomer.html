@@ -19,11 +19,6 @@
             Editar Cliente
     </button>
     <button type="button"
-            hx-delete="/customers/delete/{{ .ID }}"
-            hx-confirm="¿Seguro que deseas dar de baja a {{ .FullName }}?">
-            Eliminar Cliente
-    </button>
-    <button type="button"
             hx-get="/customers"
             hx-target="#content"
             hx-push-url="true">

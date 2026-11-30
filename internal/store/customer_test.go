@@ -74,7 +74,7 @@ func TestCreateCustomer(t *testing.T) {
 func TestGetCustomerByID(t *testing.T) {
 	testCases := []struct {
 		name      string
-		setup     func(t *testing.T, tx pgx.Tx, id int, fullName string, address string, phone string, isActive bool)
+		setup     func(t *testing.T, tx pgx.Tx, id int, fullName string, address string, phone string)
 		id        int
 		isActive  bool
 		wantError bool
@@ -85,13 +85,6 @@ func TestGetCustomerByID(t *testing.T) {
 			id:        100,
 			isActive:  true,
 			wantError: false,
-		},
-		{
-			name:      "error | customer is inactive",
-			setup:     seedCustomer,
-			id:        101,
-			isActive:  false,
-			wantError: true,
 		},
 		{
 			name:      "error | customer not found",
@@ -116,7 +109,7 @@ func TestGetCustomerByID(t *testing.T) {
 			})
 
 			if tc.setup != nil {
-				tc.setup(t, tx, tc.id, "Carlos Ruiz", "Blvd. Zacatecas 500", "4581214605", tc.isActive)
+				tc.setup(t, tx, tc.id, "Carlos Ruiz", "Blvd. Zacatecas 500", "4581214605")
 			}
 
 			store := NewCustomerStore(tx)
@@ -135,12 +128,12 @@ func TestGetCustomerByID(t *testing.T) {
 func TestListCustomers(t *testing.T) {
 	testCases := []struct {
 		name      string
-		setup     func(t *testing.T, tx pgx.Tx, id int, fullName string, address string, phone string, isActive bool)
+		setup     func(t *testing.T, tx pgx.Tx, id int, fullName string, address string, phone string)
 		search    string
 		wantCount int
 	}{
 		{
-			name:      "success | list all active customers",
+			name:      "success | list all customers",
 			setup:     seedCustomer,
 			search:    "",
 			wantCount: 2,
@@ -173,9 +166,8 @@ func TestListCustomers(t *testing.T) {
 			})
 
 			if tc.setup != nil {
-				tc.setup(t, tx, 201, "Ana Liza", "Dir 1", "4581214605", true)
-				tc.setup(t, tx, 202, "Pedro Sánchez", "Dir 2", "4582220002", true)
-				tc.setup(t, tx, 203, "Ana Inactiva", "Dir 3", "4581214605", false)
+				tc.setup(t, tx, 201, "Ana Liza", "Dir 1", "4581214605")
+				tc.setup(t, tx, 202, "Pedro Sánchez", "Dir 2", "4582220002")
 			}
 
 			store := NewCustomerStore(tx)
@@ -194,30 +186,20 @@ func TestListCustomers(t *testing.T) {
 func TestUpdateCustomer(t *testing.T) {
 	testCases := []struct {
 		name      string
-		setup     func(t *testing.T, tx pgx.Tx, id int, fullName string, address string, phone string, isActive bool)
+		setup     func(t *testing.T, tx pgx.Tx, id int, fullName string, address string, phone string)
 		id        int
-		isActive  bool
 		wantError bool
 	}{
 		{
-			name:      "success | update existing active customer",
+			name:      "success | update existing customer",
 			setup:     seedCustomer,
 			id:        300,
-			isActive:  true,
 			wantError: false,
-		},
-		{
-			name:      "error | customer is inactive",
-			setup:     seedCustomer,
-			id:        301,
-			isActive:  false,
-			wantError: true,
 		},
 		{
 			name:      "error | customer not found",
 			setup:     nil,
 			id:        999,
-			isActive:  true,
 			wantError: true,
 		},
 	}
@@ -236,7 +218,7 @@ func TestUpdateCustomer(t *testing.T) {
 			})
 
 			if tc.setup != nil {
-				tc.setup(t, tx, tc.id, "Luis Torres", "Calle Vieja", "4581214605", tc.isActive)
+				tc.setup(t, tx, tc.id, "Luis Torres", "Calle Vieja", "4581214605")
 			}
 
 			store := NewCustomerStore(tx)
@@ -249,71 +231,6 @@ func TestUpdateCustomer(t *testing.T) {
 
 			if (err != nil) != tc.wantError {
 				t.Fatalf("UpdateCustomer() error = %v, wantErr = %v", err, tc.wantError)
-			}
-		})
-	}
-}
-
-func TestDeleteCustomer(t *testing.T) {
-	testCases := []struct {
-		name      string
-		setup     func(t *testing.T, tx pgx.Tx, id int, fullName string, address string, phone string, isActive bool)
-		id        int
-		isActive  bool
-		wantError bool
-	}{
-		{
-			name:      "success | deactivate existing active customer",
-			setup:     seedCustomer,
-			id:        400,
-			isActive:  true,
-			wantError: false,
-		},
-		{
-			name:      "error | customer already inactive",
-			setup:     seedCustomer,
-			id:        401,
-			isActive:  false,
-			wantError: true,
-		},
-		{
-			name:      "error | customer not found",
-			setup:     nil,
-			id:        999,
-			isActive:  true,
-			wantError: true,
-		},
-	}
-
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			tx, err := testPool.Begin(context.Background())
-			if err != nil {
-				t.Fatalf("error initializing transaction for test: %v", err)
-			}
-			t.Cleanup(func() {
-				err = tx.Rollback(context.Background())
-				if err != nil {
-					t.Logf("error making rollback in transaction: %v", err)
-				}
-			})
-
-			if tc.setup != nil {
-				tc.setup(t, tx, tc.id, "Cliente a Desactivar", "Calle Sur", "4497776655", tc.isActive)
-			}
-
-			store := NewCustomerStore(tx)
-			err = store.DeleteCustomer(context.Background(), tc.id)
-
-			if (err != nil) != tc.wantError {
-				t.Fatalf("DeleteCustomer() error = %v, wantErr = %v", err, tc.wantError)
-			}
-
-			if !tc.wantError {
-				_, getErr := store.GetCustomerByID(context.Background(), tc.id)
-				if getErr == nil || getErr.Error() != "client not found" {
-					t.Fatalf("expected deactivated customer not to be found, got err = %v", getErr)
-				}
 			}
 		})
 	}

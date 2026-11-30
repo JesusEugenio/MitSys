@@ -15,7 +15,6 @@ type CustomerStore interface {
 	GetCustomerByID(ctx context.Context, id int) (models.Customer, error)
 	CreateCustomer(ctx context.Context, c models.Customer) (int, error)
 	UpdateCustomer(ctx context.Context, c models.Customer) error
-	DeleteCustomer(ctx context.Context, id int) error
 }
 
 type customerStore struct {
@@ -30,10 +29,9 @@ func NewCustomerStore(db DBTX) CustomerStore {
 
 func (s *customerStore) ListCustomers(ctx context.Context, search string) ([]models.Customer, error) {
 	query := `
-		SELECT id, full_name, address, phone, is_active
+		SELECT id, full_name, address, phone
 		FROM customers
-		WHERE is_active = TRUE
-		  AND ($1 = '' OR full_name ILIKE '%' || $1 || '%' OR phone ILIKE '%' || $1 || '%')
+		WHERE ($1 = '' OR full_name ILIKE '%' || $1 || '%' OR phone ILIKE '%' || $1 || '%')
 		ORDER BY full_name ASC`
 
 	rows, err := s.db.Query(ctx, query, search)
@@ -45,7 +43,7 @@ func (s *customerStore) ListCustomers(ctx context.Context, search string) ([]mod
 	var customers []models.Customer
 	for rows.Next() {
 		var c models.Customer
-		if err := rows.Scan(&c.ID, &c.FullName, &c.Address, &c.Phone, &c.IsActive); err != nil {
+		if err := rows.Scan(&c.ID, &c.FullName, &c.Address, &c.Phone); err != nil {
 			return nil, fmt.Errorf("error scanning customer: %w", err)
 		}
 		customers = append(customers, c)
@@ -55,12 +53,12 @@ func (s *customerStore) ListCustomers(ctx context.Context, search string) ([]mod
 
 func (s *customerStore) GetCustomerByID(ctx context.Context, id int) (models.Customer, error) {
 	query := `
-		SELECT id, full_name, address, phone, is_active
+		SELECT id, full_name, address, phone
 		FROM customers
-		WHERE id = $1 AND is_active = TRUE`
+		WHERE id = $1`
 
 	var c models.Customer
-	err := s.db.QueryRow(ctx, query, id).Scan(&c.ID, &c.FullName, &c.Address, &c.Phone, &c.IsActive)
+	err := s.db.QueryRow(ctx, query, id).Scan(&c.ID, &c.FullName, &c.Address, &c.Phone)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) || errors.Is(err, sql.ErrNoRows) {
 			return models.Customer{}, fmt.Errorf("client not found")
@@ -72,8 +70,8 @@ func (s *customerStore) GetCustomerByID(ctx context.Context, id int) (models.Cus
 
 func (s *customerStore) CreateCustomer(ctx context.Context, c models.Customer) (int, error) {
 	query := `
-		INSERT INTO customers (full_name, address, phone, is_active)
-		VALUES ($1, $2, $3, TRUE)
+		INSERT INTO customers (full_name, address, phone)
+		VALUES ($1, $2, $3)
 		RETURNING id`
 
 	var id int
@@ -88,24 +86,11 @@ func (s *customerStore) UpdateCustomer(ctx context.Context, c models.Customer) e
 	query := `
 		UPDATE customers
 		SET full_name = $1, address = $2, phone = $3
-		WHERE id = $4 AND is_active = TRUE`
+		WHERE id = $4`
 
 	res, err := s.db.Exec(ctx, query, c.FullName, c.Address, c.Phone, c.ID)
 	if err != nil {
 		return fmt.Errorf("error updating customer: %w", err)
-	}
-	if res.RowsAffected() == 0 {
-		return fmt.Errorf("client not found")
-	}
-	return nil
-}
-
-func (s *customerStore) DeleteCustomer(ctx context.Context, id int) error {
-	query := `UPDATE customers SET is_active = FALSE WHERE id = $1 AND is_active = TRUE`
-
-	res, err := s.db.Exec(ctx, query, id)
-	if err != nil {
-		return fmt.Errorf("error deactivating customer: %w", err)
 	}
 	if res.RowsAffected() == 0 {
 		return fmt.Errorf("client not found")

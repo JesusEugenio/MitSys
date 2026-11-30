@@ -207,27 +207,3 @@ func (h *CustomerHandler) UpdateCustomerForm(w http.ResponseWriter, r *http.Requ
 
 	h.Tmpl.Render(w, r, "customers/updateCustomer.html", customer)
 }
-
-func (h *CustomerHandler) DeleteCustomer(w http.ResponseWriter, r *http.Request) {
-	idStr := strings.TrimSpace(chi.URLParam(r, "id"))
-	if idStr == "" {
-		http.Error(w, "el ID del cliente es obligatorio", http.StatusBadRequest)
-		return
-	}
-
-	id, err := strconv.Atoi(idStr)
-	if err != nil || id <= 0 {
-		http.Error(w, "el ID del cliente no es válido", http.StatusBadRequest)
-		return
-	}
-
-	err = h.Service.DeleteCustomer(r.Context(), id)
-	if err != nil {
-		slog.Error("error deleting customer", "id", id, "error", err)
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-
-	w.Header().Set("HX-Redirect", "/customers")
-	w.WriteHeader(http.StatusOK)
-}
