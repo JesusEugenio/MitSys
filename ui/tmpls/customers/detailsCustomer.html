@@ -1,0 +1,34 @@
+{{ define "content" }}
+
+<h2>Detalle del Cliente</h2>
+
+<div>
+    <p><strong>ID:</strong> {{ .ID }}</p>
+    <p><strong>Nombre Completo:</strong> {{ .FullName }}</p>
+    <p><strong>Teléfono:</strong> {{ .Phone }}</p>
+    <p><strong>Dirección:</strong> {{ .Address }}</p>
+</div>
+
+<br>
+
+<div>
+    <button type="button"
+            hx-get="/customers/update/{{ .ID }}"
+            hx-target="#content"
+            hx-push-url="true">
+            Editar Cliente
+    </button>
+    <button type="button"
+            hx-delete="/customers/delete/{{ .ID }}"
+            hx-confirm="¿Seguro que deseas dar de baja a {{ .FullName }}?">
+            Eliminar Cliente
+    </button>
+    <button type="button"
+            hx-get="/customers"
+            hx-target="#content"
+            hx-push-url="true">
+            Volver al Directorio
+    </button>
+</div>
+
+{{ end }}
