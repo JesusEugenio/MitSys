@@ -13,7 +13,6 @@ type CustomerService interface {
 	GetCustomerByID(ctx context.Context, id int) (models.Customer, error)
 	CreateCustomer(ctx context.Context, c models.Customer) (int, error)
 	UpdateCustomer(ctx context.Context, c models.Customer) error
-	DeleteCustomer(ctx context.Context, id int) error
 }
 
 type customerService struct {
@@ -55,15 +54,6 @@ func (s customerService) UpdateCustomer(ctx context.Context, c models.Customer) 
 	err := s.CustomerStore.UpdateCustomer(ctx, c)
 	if err != nil {
 		return fmt.Errorf("error updating customer in datastore: %w", err)
-	}
-
-	return nil
-}
-
-func (s customerService) DeleteCustomer(ctx context.Context, id int) error {
-	err := s.CustomerStore.DeleteCustomer(ctx, id)
-	if err != nil {
-		return fmt.Errorf("error deleting customer in datastore: %w", err)
 	}
 
 	return nil

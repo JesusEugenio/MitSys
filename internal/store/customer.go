@@ -15,7 +15,6 @@ type CustomerStore interface {
 	GetCustomerByID(ctx context.Context, id int) (models.Customer, error)
 	CreateCustomer(ctx context.Context, c models.Customer) (int, error)
 	UpdateCustomer(ctx context.Context, c models.Customer) error
-	DeleteCustomer(ctx context.Context, id int) error
 }
 
 type customerStore struct {
@@ -93,19 +92,6 @@ func (s *customerStore) UpdateCustomer(ctx context.Context, c models.Customer) e
 	res, err := s.db.Exec(ctx, query, c.FullName, c.Address, c.Phone, c.ID)
 	if err != nil {
 		return fmt.Errorf("error updating customer: %w", err)
-	}
-	if res.RowsAffected() == 0 {
-		return fmt.Errorf("client not found")
-	}
-	return nil
-}
-
-func (s *customerStore) DeleteCustomer(ctx context.Context, id int) error {
-	query := `UPDATE customers SET is_active = FALSE WHERE id = $1 AND is_active = TRUE`
-
-	res, err := s.db.Exec(ctx, query, id)
-	if err != nil {
-		return fmt.Errorf("error deactivating customer: %w", err)
 	}
 	if res.RowsAffected() == 0 {
 		return fmt.Errorf("client not found")

@@ -38,10 +38,6 @@ func (m *mockCustomerService) UpdateCustomer(ctx context.Context, c models.Custo
 	return m.err
 }
 
-func (m *mockCustomerService) DeleteCustomer(ctx context.Context, id int) error {
-	return m.err
-}
-
 func newTestCache() tmpls.Cache {
 	stub := template.Must(template.New("stub").Parse(`{{define "base.html"}}ok{{end}}{{define "content"}}ok{{end}}`))
 	return tmpls.Cache{
@@ -127,21 +123,5 @@ func TestUpdateCustomerHandler(t *testing.T) {
 	h.UpdateCustomer(rec, getID(httptest.NewRequest(http.MethodPut, "/customers/update/abc", nil), "abc"))
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("UpdateCustomer invalid id status = %d, want 400", rec.Code)
-	}
-}
-
-func TestDeleteCustomerHandler(t *testing.T) {
-	h := NewCustomerHandler(&mockCustomerService{}, newTestCache())
-
-	rec := httptest.NewRecorder()
-	h.DeleteCustomer(rec, getID(httptest.NewRequest(http.MethodDelete, "/customers/delete/100", nil), "100"))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("DeleteCustomer status = %d, want 200", rec.Code)
-	}
-
-	rec = httptest.NewRecorder()
-	h.DeleteCustomer(rec, getID(httptest.NewRequest(http.MethodDelete, "/customers/delete/abc", nil), "abc"))
-	if rec.Code != http.StatusBadRequest {
-		t.Fatalf("DeleteCustomer invalid id status = %d, want 400", rec.Code)
 	}
 }
