@@ -2,8 +2,6 @@ package store
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"strings"
 	"testing"
 
@@ -313,7 +311,7 @@ func TestDeleteCustomer(t *testing.T) {
 
 			if !tc.wantError {
 				_, getErr := store.GetCustomerByID(context.Background(), tc.id)
-				if !errors.Is(getErr, fmt.Errorf("client not found")) {
+				if getErr == nil || getErr.Error() != "client not found" {
 					t.Fatalf("expected deactivated customer not to be found, got err = %v", getErr)
 				}
 			}
