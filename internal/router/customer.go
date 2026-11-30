@@ -22,5 +22,9 @@ func (s *Server) customerRoutes() chi.Router {
 		r.Put("/{id}", s.customerHandler.UpdateCustomer)
 	})
 
+	r.Route("/delete", func(r chi.Router) {
+		r.Delete("/{id}", s.customerHandler.DeleteCustomer)
+	})
+
 	return r
 }

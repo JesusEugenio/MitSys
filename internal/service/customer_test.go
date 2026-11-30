@@ -53,6 +53,14 @@ func (m *mockCustomerStore) UpdateCustomer(ctx context.Context, c models.Custome
 	return nil
 }
 
+func (m *mockCustomerStore) DeleteCustomer(ctx context.Context, id int) error {
+	if m.err != nil {
+		return m.err
+	}
+	m.deletedID = id
+	return nil
+}
+
 func TestServiceCreateCustomer(t *testing.T) {
 	testCases := []struct {
 		name      string
@@ -209,6 +217,39 @@ func TestServiceGetCustomerByID(t *testing.T) {
 			_, err := svc.GetCustomerByID(context.Background(), tc.id)
 			if (err != nil) != tc.wantError {
 				t.Fatalf("GetCustomerByID() error = %v, wantErr = %v", err, tc.wantError)
+			}
+		})
+	}
+}
+
+func TestServiceDeleteCustomer(t *testing.T) {
+	testCases := []struct {
+		name      string
+		id        int
+		storeErr  error
+		wantError bool
+	}{
+		{
+			name:      "success | delete customer",
+			id:        5,
+			wantError: false,
+		},
+		{
+			name:      "error | datastore failure",
+			id:        5,
+			storeErr:  fmt.Errorf("db error"),
+			wantError: true,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			mock := &mockCustomerStore{err: tc.storeErr}
+			svc := NewCustomerService(mock)
+
+			err := svc.DeleteCustomer(context.Background(), tc.id)
+			if (err != nil) != tc.wantError {
+				t.Fatalf("DeleteCustomer() error = %v, wantErr = %v", err, tc.wantError)
 			}
 		})
 	}
