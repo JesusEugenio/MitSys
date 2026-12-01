@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/JesusEugenio/MitSys/internal/models"
+	"github.com/jackc/pgx/v5"
 	"github.com/shopspring/decimal"
 )
 
@@ -65,6 +66,75 @@ func TestCreateProduct(t *testing.T) {
 
 			if !tc.wantError && id == 0 {
 				t.Fatal("CreateProduct() returned zero ID")
+			}
+		})
+	}
+}
+
+func TestViewProduct(t *testing.T) {
+	testCases := []struct {
+		name      string
+		setup     func(t *testing.T, tx pgx.Tx, id int, CutName string, PricePerKilo decimal.Decimal, AvailableStock decimal.Decimal, isActive bool)
+		id        int
+		isActive  bool
+		wantError bool
+	}{
+		{
+			name:      "success | get existing active product",
+			setup:     seedProduct,
+			id:        10,
+			isActive:  true,
+			wantError: false,
+		},
+		{
+			name:      "error | product is inactive",
+			setup:     seedProduct,
+			id:        12,
+			isActive:  false,
+			wantError: true,
+		},
+		{
+			name:      "error | product not found",
+			setup:     nil,
+			id:        100,
+			isActive:  true,
+			wantError: true,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			tx, err := testPool.Begin(context.Background())
+			if err != nil {
+				t.Fatalf("error  initializing transaction for test: %v", err)
+			}
+			t.Cleanup(func() {
+				err = tx.Rollback(context.Background())
+				if err != nil {
+					t.Logf("error making rollback in transaction: %v", err)
+				}
+			})
+
+			if tc.setup != nil {
+				tc.setup(t, tx, tc.id, "Filete", decimal.RequireFromString("170.99"), decimal.RequireFromString("10"), tc.isActive)
+			}
+
+			store := NewInventory(tx)
+			product, err := store.ViewProduct(context.Background(), tc.id)
+			if (err != nil) != tc.wantError {
+				t.Fatalf("ViewProduct() error = %v, wantError = %v (got ID %d, want ID %d)", err, tc.wantError, product.ID, tc.id)
+			}
+
+			if !tc.wantError {
+				if product.ID != tc.id {
+					t.Errorf("got product.ID = %d, want %d", product.ID, tc.id)
+				}
+				if product.CutName != "Filete" {
+					t.Errorf("got product.CutName = %q, want %q", product.CutName, "Filete")
+				}
+				if !product.IsActive {
+					t.Errorf("got product.IsActive = false, want true")
+				}
 			}
 		})
 	}
