@@ -141,6 +141,101 @@ func TestViewProduct(t *testing.T) {
 	}
 }
 
+func TestSearchProducts(t *testing.T) {
+	testCases := []struct {
+		name      string
+		setup     func(t *testing.T, tx pgx.Tx)
+		search    string
+		wantIDs   []int
+		wantError bool
+	}{
+		{
+			name: "success | show all active product",
+			setup: func(t *testing.T, tx pgx.Tx) {
+				seedProduct(t, tx, 1, "Arrachera", decimal.RequireFromString("250.10"), decimal.RequireFromString("10"), true)
+				seedProduct(t, tx, 2, "Ribeye", decimal.RequireFromString("120.00"), decimal.RequireFromString("34"), true)
+				seedProduct(t, tx, 3, "Tuetano", decimal.RequireFromString("213.12"), decimal.RequireFromString("18"), false)
+			},
+			search:    "",
+			wantIDs:   []int{1, 2},
+			wantError: false,
+		},
+		{
+			name: "success | filter products by name",
+			setup: func(t *testing.T, tx pgx.Tx) {
+				seedProduct(t, tx, 1, "Arrachera", decimal.RequireFromString("250.10"), decimal.RequireFromString("10"), true)
+				seedProduct(t, tx, 2, "Ribeye", decimal.RequireFromString("120.00"), decimal.RequireFromString("34"), true)
+				seedProduct(t, tx, 3, "Tuetano", decimal.RequireFromString("213.12"), decimal.RequireFromString("18"), true)
+			},
+			search:    "Arrachera",
+			wantIDs:   []int{1},
+			wantError: false,
+		},
+		{
+			name: "success | filter products by id",
+			setup: func(t *testing.T, tx pgx.Tx) {
+				seedProduct(t, tx, 1, "Arrachera", decimal.RequireFromString("250.10"), decimal.RequireFromString("10"), true)
+				seedProduct(t, tx, 2, "Ribeye", decimal.RequireFromString("120.00"), decimal.RequireFromString("34"), true)
+				seedProduct(t, tx, 3, "Tuetano", decimal.RequireFromString("213.12"), decimal.RequireFromString("18"), true)
+			},
+			search:    "2",
+			wantIDs:   []int{2},
+			wantError: false,
+		},
+		{
+			name: "success | no matching products returns empty slice",
+			setup: func(t *testing.T, tx pgx.Tx) {
+				seedProduct(t, tx, 1, "Arrachera", decimal.RequireFromString("250.10"), decimal.RequireFromString("10"), true)
+				seedProduct(t, tx, 2, "Ribeye", decimal.RequireFromString("120.00"), decimal.RequireFromString("34"), true)
+				seedProduct(t, tx, 3, "Tuetano", decimal.RequireFromString("213.12"), decimal.RequireFromString("18"), false)
+			},
+			search:    "Inexistente",
+			wantIDs:   []int{},
+			wantError: false,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			tx, err := testPool.Begin(context.Background())
+			if err != nil {
+				t.Fatalf("error  initializing transaction for test: %v", err)
+			}
+			t.Cleanup(func() {
+				err = tx.Rollback(context.Background())
+				if err != nil {
+					t.Logf("error making rollback in transaction: %v", err)
+				}
+			})
+
+			if tc.setup != nil {
+				tc.setup(t, tx)
+			}
+
+			store := NewInventory(tx)
+			got, err := store.SearchProducts(context.Background(), tc.search)
+
+			if (err != nil) != tc.wantError {
+				t.Fatalf("SearchProduct() error = %v, wantError = %v ", err, tc.wantError)
+			}
+
+			if !tc.wantError {
+				if len(got) != len(tc.wantIDs) {
+					t.Fatalf("got %d products, want %d (products %+v)", len(got), len(tc.wantIDs), got)
+				}
+				for i, wantID := range tc.wantIDs {
+					if got[i].ID != wantID {
+						t.Errorf("got[%d].ID = %d, want %d", i, got[i].ID, wantID)
+					}
+					if !got[i].IsActive {
+						t.Errorf("got[%d].IsActive = false, want true", i)
+					}
+				}
+			}
+		})
+	}
+}
+
 func TestUpdateProduct(t *testing.T) {
 	testCases := []struct {
 		name      string
