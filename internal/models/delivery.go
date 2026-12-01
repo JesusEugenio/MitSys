@@ -2,7 +2,7 @@ package models
 
 type Order struct {
 	ID         int
-	Status     bool
+	Status     string
 	SaleId     *int
 	DeliveryId *int
 }
