@@ -74,7 +74,7 @@ func TestCreateProduct(t *testing.T) {
 func TestViewProduct(t *testing.T) {
 	testCases := []struct {
 		name      string
-		setup     func(t *testing.T, tx pgx.Tx, id int, CutName string, PricePerKilo decimal.Decimal, AvailableStock decimal.Decimal, isActive bool)
+		setup     func(t *testing.T, tx pgx.Tx, id int, CutName string, PricePerKilo decimal.Decimal, AvailableStock decimal.Decimal, IsActive bool)
 		id        int
 		isActive  bool
 		wantError bool
@@ -121,6 +121,7 @@ func TestViewProduct(t *testing.T) {
 
 			store := NewInventory(tx)
 			product, err := store.ViewProduct(context.Background(), tc.id)
+
 			if (err != nil) != tc.wantError {
 				t.Fatalf("ViewProduct() error = %v, wantError = %v (got ID %d, want ID %d)", err, tc.wantError, product.ID, tc.id)
 			}
@@ -135,6 +136,70 @@ func TestViewProduct(t *testing.T) {
 				if !product.IsActive {
 					t.Errorf("got product.IsActive = false, want true")
 				}
+			}
+		})
+	}
+}
+
+func TestUpdateProduct(t *testing.T) {
+	testCases := []struct {
+		name      string
+		setup     func(t *testing.T, tx pgx.Tx, id int, CutName string, PricePerKilo decimal.Decimal, AvailableStock decimal.Decimal, isActive bool)
+		id        int
+		isActive  bool
+		wantError bool
+	}{
+		{
+			name:      "success | update existing product",
+			setup:     seedProduct,
+			id:        100,
+			isActive:  true,
+			wantError: false,
+		},
+		{
+			name:      "error | product is inactive",
+			setup:     seedProduct,
+			id:        101,
+			isActive:  false,
+			wantError: true,
+		},
+		{
+			name:      "error | product not found",
+			setup:     nil,
+			id:        999,
+			isActive:  true,
+			wantError: true,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			tx, err := testPool.Begin(context.Background())
+			if err != nil {
+				t.Fatalf("error  initializing transaction for test: %v", err)
+			}
+			t.Cleanup(func() {
+				err = tx.Rollback(context.Background())
+				if err != nil {
+					t.Logf("error making rollback in transaction: %v", err)
+				}
+			})
+
+			if tc.setup != nil {
+				tc.setup(t, tx, tc.id, "Membrillo", decimal.RequireFromString("99"), decimal.RequireFromString("14"), tc.isActive)
+			}
+
+			store := NewInventory(tx)
+			err = store.UpdateProduct(context.Background(), tc.id, models.Product{
+				ID:             tc.id,
+				CutName:        "Membrillo actualizado",
+				PricePerKilo:   decimal.RequireFromString("100"),
+				AvailableStock: decimal.RequireFromString("12"),
+				IsActive:       true,
+			})
+
+			if (err != nil) != tc.wantError {
+				t.Fatalf("UpdateProduct() error = %v, wantError = %v ", err, tc.wantError)
 			}
 		})
 	}
