@@ -119,7 +119,7 @@ func TestCreateDeliveryOrderHandler(t *testing.T) {
 		t.Fatalf("CreateDeliveryOrderForm status = %d, want 200", recForm.Code)
 	}
 
-	form := url.Values{"sale_id": {"10"}, "driver_id": {"2"}}
+	form := url.Values{"sale_id": {"10"}, "user_id": {"2"}}
 	req := httptest.NewRequest(http.MethodPost, "/delivery/new", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
@@ -149,7 +149,7 @@ func TestUpdateDeliveryOrderHandler(t *testing.T) {
 		t.Fatalf("UpdateDeliveryOrderForm status = %d, want 200", recForm.Code)
 	}
 
-	form := url.Values{"delivery_status": {"in_transit"}, "driver_id": {"3"}}
+	form := url.Values{"delivery_status": {"in_transit"}, "user_id": {"3"}}
 	putReq := httptest.NewRequest(http.MethodPut, "/delivery/update/100", strings.NewReader(form.Encode()))
 	putReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()

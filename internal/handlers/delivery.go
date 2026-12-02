@@ -89,27 +89,24 @@ func (h *DeliveryOrderHandler) CreateDeliveryOrder(w http.ResponseWriter, r *htt
 		return
 	}
 
-	driverIDStr := strings.TrimSpace(r.Form.Get("driver_id"))
-	if driverIDStr == "" {
-		driverIDStr = strings.TrimSpace(r.Form.Get("user_id"))
-	}
+	userIDStr := strings.TrimSpace(r.Form.Get("user_id"))
 
-	var driver *models.User
-	if driverIDStr != "" {
-		driverID, err := strconv.Atoi(driverIDStr)
-		if err != nil || driverID < 0 {
+	var user *models.User
+	if userIDStr != "" {
+		userID, err := strconv.Atoi(userIDStr)
+		if err != nil || userID < 0 {
 			http.Error(w, "el ID del repartidor no es válido", http.StatusBadRequest)
 			return
 		}
-		if driverID > 0 {
-			driver = &models.User{ID: driverID}
+		if userID > 0 {
+			user = &models.User{ID: userID}
 		}
 	}
 
 	newOrder := &models.Order{
 		DeliveryStatus: "pending",
 		Sale:           models.Sale{ID: saleID},
-		User:           driver,
+		User:           user,
 	}
 
 	_, err = h.Service.CreateDeliveryOrder(r.Context(), newOrder)
@@ -129,6 +126,7 @@ func (h *DeliveryOrderHandler) CreateDeliveryOrderForm(w http.ResponseWriter, r 
 }
 
 // PUT /delivery/update/{id}
+
 func (h *DeliveryOrderHandler) UpdateDeliveryOrder(w http.ResponseWriter, r *http.Request) {
 	idStr := strings.TrimSpace(chi.URLParam(r, "id"))
 	if idStr == "" {
@@ -149,16 +147,12 @@ func (h *DeliveryOrderHandler) UpdateDeliveryOrder(w http.ResponseWriter, r *htt
 	}
 
 	deliveryStatus := strings.TrimSpace(r.Form.Get("delivery_status"))
-	userIDStr := strings.TrimSpace(r.Form.Get("user_id"))
-
 	if deliveryStatus == "" {
 		http.Error(w, "el estado del pedido es obligatorio", http.StatusBadRequest)
 		return
 	}
 
-	if userIDStr == "" {
-		userIDStr = strings.TrimSpace(r.Form.Get("user_id"))
-	}
+	userIDStr := strings.TrimSpace(r.Form.Get("user_id"))
 
 	var user *models.User
 	if userIDStr != "" {
