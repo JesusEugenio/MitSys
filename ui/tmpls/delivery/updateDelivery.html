@@ -1,0 +1,48 @@
+{{ define "content" }}
+
+<h2>Editar Pedido #{{ .ID }}</h2>
+
+<form hx-put="/delivery/update/{{ .ID }}">
+    <div>
+        <p><strong>ID Venta:</strong> {{ .Sale.ID }}</p>
+        <p><strong>Cliente:</strong> {{ .Sale.Customer.FullName }}</p>
+        <p><strong>Dirección:</strong> {{ .Sale.Customer.Address }}</p>
+    </div>
+
+    <br>
+
+    <div>
+        <label for="user_id">ID del Repartidor (Opcional):</label><br>
+        <input type="number"
+               id="user_id"
+               name="user_id"
+               value="{{ if .User }}{{ .User.ID }}{{ end }}"
+               min="1">
+    </div>
+
+    <br>
+
+    <div>
+        <label for="delivery_status">Estado de Entrega:</label><br>
+        <select id="delivery_status" name="delivery_status" required>
+            <option value="pending" {{ if eq .DeliveryStatus "pending" }}selected{{ end }}>Pendiente (pending)</option>
+            <option value="in_transit" {{ if eq .DeliveryStatus "in_transit" }}selected{{ end }}>En camino (in_transit)</option>
+            <option value="delivered" {{ if eq .DeliveryStatus "delivered" }}selected{{ end }}>Entregado (delivered)</option>
+            <option value="cancelled" {{ if eq .DeliveryStatus "cancelled" }}selected{{ end }}>Cancelado (cancelled)</option>
+        </select>
+    </div>
+
+    <br>
+
+    <div>
+        <button type="submit">Actualizar Pedido</button>
+        <button type="button"
+                hx-get="/delivery"
+                hx-target="#content"
+                hx-push-url="true">
+            Cancelar
+        </button>
+    </div>
+</form>
+
+{{ end }}

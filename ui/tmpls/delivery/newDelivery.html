@@ -1,0 +1,38 @@
+{{ define "content" }}
+
+<h2>Registrar Nuevo Pedido a Domicilio</h2>
+
+<form hx-post="/delivery/new">
+    <div>
+        <label for="sale_id">ID de la Venta:</label><br>
+        <input type="number"
+               id="sale_id"
+               name="sale_id"
+               min="1"
+               required>
+    </div>
+
+    <br>
+
+    <div>
+        <label for="user_id">ID del Repartidor (Opcional):</label><br>
+        <input type="number"
+               id="user_id"
+               name="user_id"
+               min="1">
+    </div>
+
+    <br>
+
+    <div>
+        <button type="submit">Guardar Pedido</button>
+        <button type="button"
+                hx-get="/delivery"
+                hx-target="#content"
+                hx-push-url="true">
+            Cancelar
+        </button>
+    </div>
+</form>
+
+{{ end }}
