@@ -48,20 +48,21 @@ func (s *deliveryOrderStore) CreateDeliveryOrder(ctx context.Context, dO *models
 }
 
 // Buscar una orden GET /delivery/{id} y GET /delivery/update/{id}
+// Buscar una orden GET /delivery/{id} y GET /delivery/update/{id}
 func (s *deliveryOrderStore) SearchDeliveryOrder(ctx context.Context, id int) (*models.Order, error) {
 	var order models.Order
 
 	//LEFT permite que se traigan los campos aunque el user sea nil, de lo contrario no regresaria esos registros
 	query := `	SELECT
-					do.id, do.delivery_status,
+					ord.id, ord.delivery_status,
 					st.id, st.total_amount, st.created_at, st.status,
 					c.id, c.full_name, c.address, c.phone,
 					u.id, u.full_name
-				FROM delivery_orders AS do
-				INNER JOIN sale_transactions AS st ON do.sale_id=st.id
+				FROM delivery_orders AS ord
+				INNER JOIN sale_transactions AS st ON ord.sale_id=st.id
 				INNER JOIN customers AS c ON st.customer_id=c.id
-				LEFT JOIN users AS u ON do.user_id=u.id
-				WHERE do.id = $1
+				LEFT JOIN users AS u ON ord.user_id=u.id
+				WHERE ord.id = $1
 			`
 	var driverId *int //Por si no hay repartidor asignado
 	var driverName *string
@@ -87,16 +88,16 @@ func (s *deliveryOrderStore) SearchDeliveryOrder(ctx context.Context, id int) (*
 func (s *deliveryOrderStore) ListDeliveryOrder(ctx context.Context, status string) ([]*models.Order, error) {
 
 	query := `	SELECT
-					do.id, do.delivery_status,
+					ord.id, ord.delivery_status,
 					st.id, st.total_amount, st.created_at,
 					c.id, c.full_name, c.address, c.phone,
 					u.id, u.full_name
-				FROM delivery_orders AS do
-				INNER JOIN sale_transactions AS st ON do.sale_id=st.id
+				FROM delivery_orders AS ord
+				INNER JOIN sale_transactions AS st ON ord.sale_id=st.id
 				INNER JOIN customers AS c ON st.customer_id=c.id
-				LEFT JOIN users AS u ON do.user_id=u.id
-				WHERE ($1 = '' OR do.delivery_status=$1)
-				ORDER BY do.id DESC
+				LEFT JOIN users AS u ON ord.user_id=u.id
+				WHERE ($1 = '' OR ord.delivery_status=$1)
+				ORDER BY ord.id DESC
 			`
 
 	rows, err := s.db.Query(ctx, query, status)

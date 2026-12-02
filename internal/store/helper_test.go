@@ -2,9 +2,11 @@ package store
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/shopspring/decimal"
 )
 
 func seedCustomer(t *testing.T, tx pgx.Tx, id int, fullName string, address string, phone string) {
@@ -13,5 +15,33 @@ func seedCustomer(t *testing.T, tx pgx.Tx, id int, fullName string, address stri
 	_, err := tx.Exec(context.Background(), query, id, fullName, address, phone)
 	if err != nil {
 		t.Fatalf("error creating seed customer: %v", err)
+	}
+}
+
+func seedTestUser(t *testing.T, tx pgx.Tx, id int, fullName string) {
+	t.Helper()
+	query := `INSERT INTO users (id, email, full_name, password, is_delivery) VALUES ($1, $2, $3, $4, $5)`
+	email := fmt.Sprintf("driver%d@test.com", id)
+	_, err := tx.Exec(context.Background(), query, id, email, fullName, "hashedpass", true)
+	if err != nil {
+		t.Fatalf("error seeding test user: %v", err)
+	}
+}
+
+func seedTestSale(t *testing.T, tx pgx.Tx, id int, customerID int, totalAmount decimal.Decimal, status string) {
+	t.Helper()
+	query := `INSERT INTO sale_transactions (id, total_amount, status, sale_type, customer_id) VALUES ($1, $2, $3, $4, $5)`
+	_, err := tx.Exec(context.Background(), query, id, totalAmount, status, "delivery", customerID)
+	if err != nil {
+		t.Fatalf("error seeding test sale_transaction: %v", err)
+	}
+}
+
+func seedDeliveryOrder(t *testing.T, tx pgx.Tx, id int, saleID int, userID *int, deliveryStatus string) {
+	t.Helper()
+	query := `INSERT INTO delivery_orders (id, sale_id, user_id, delivery_status) VALUES ($1, $2, $3, $4)`
+	_, err := tx.Exec(context.Background(), query, id, saleID, userID, deliveryStatus)
+	if err != nil {
+		t.Fatalf("error seeding test delivery_order: %v", err)
 	}
 }
