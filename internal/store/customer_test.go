@@ -64,8 +64,8 @@ func TestCreateCustomer(t *testing.T) {
 				t.Fatalf("CreateCustomer() error = %v, wantErr = %v", err, tc.wantError)
 			}
 
-			if !tc.wantError && id == 0 {
-				t.Fatal("CreateCustomer() returned zero ID")
+			if !tc.wantError && (id == nil || *id == 0) {
+				t.Fatal("CreateCustomer() returned nil or zero ID")
 			}
 		})
 	}
@@ -76,21 +76,18 @@ func TestGetCustomerByID(t *testing.T) {
 		name      string
 		setup     func(t *testing.T, tx pgx.Tx, id int, fullName string, address string, phone string)
 		id        int
-		isActive  bool
 		wantError bool
 	}{
 		{
-			name:      "success | get existing active customer",
+			name:      "success | get existing customer",
 			setup:     seedCustomer,
 			id:        100,
-			isActive:  true,
 			wantError: false,
 		},
 		{
 			name:      "error | customer not found",
 			setup:     nil,
 			id:        999,
-			isActive:  true,
 			wantError: true,
 		},
 	}
@@ -118,8 +115,8 @@ func TestGetCustomerByID(t *testing.T) {
 				t.Fatalf("GetCustomerByID() error = %v, wantErr = %v", err, tc.wantError)
 			}
 
-			if !tc.wantError && customer.ID != tc.id {
-				t.Fatalf("GetCustomerByID() got ID = %d, want %d", customer.ID, tc.id)
+			if !tc.wantError && (customer == nil || customer.ID != tc.id) {
+				t.Fatalf("GetCustomerByID() got = %+v, want ID = %d", customer, tc.id)
 			}
 		})
 	}
@@ -176,8 +173,8 @@ func TestListCustomers(t *testing.T) {
 				t.Fatalf("ListCustomers() unexpected error: %v", err)
 			}
 
-			if len(list) != tc.wantCount {
-				t.Fatalf("ListCustomers() len = %d, want %d", len(list), tc.wantCount)
+			if list == nil || len(*list) != tc.wantCount {
+				t.Fatalf("ListCustomers() len = %v, want %d", list, tc.wantCount)
 			}
 		})
 	}

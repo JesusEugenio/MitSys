@@ -19,26 +19,30 @@ type mockCustomerService struct {
 	err error
 }
 
-func (m *mockCustomerService) ListCustomers(ctx context.Context, search string) ([]models.Customer, error) {
-	return []models.Customer{{ID: 100, FullName: "Carlos Ruiz"}}, m.err
-}
-
-func (m *mockCustomerService) GetCustomerByID(ctx context.Context, id int) (models.Customer, error) {
+func (m *mockCustomerService) ListCustomers(ctx context.Context, search string) (*[]models.Customer, error) {
 	if m.err != nil {
-		return models.Customer{}, m.err
+		return nil, m.err
 	}
-	return models.Customer{ID: id, FullName: "Carlos Ruiz"}, nil
+	list := []models.Customer{{ID: 100, FullName: "Carlos Ruiz"}}
+	return &list, nil
 }
 
-func (m *mockCustomerService) CreateCustomer(ctx context.Context, c models.Customer) (int, error) {
-	return 1, m.err
+func (m *mockCustomerService) GetCustomerByID(ctx context.Context, id int) (*models.Customer, error) {
+	if m.err != nil {
+		return nil, m.err
+	}
+	return &models.Customer{ID: id, FullName: "Carlos Ruiz"}, nil
+}
+
+func (m *mockCustomerService) CreateCustomer(ctx context.Context, c models.Customer) (*int, error) {
+	if m.err != nil {
+		return nil, m.err
+	}
+	id := 1
+	return &id, nil
 }
 
 func (m *mockCustomerService) UpdateCustomer(ctx context.Context, c models.Customer) error {
-	return m.err
-}
-
-func (m *mockCustomerService) DeleteCustomer(ctx context.Context, id int) error {
 	return m.err
 }
 

@@ -13,36 +13,36 @@ type mockCustomerStore struct {
 	lastSearch string
 	created    models.Customer
 	updated    models.Customer
-	deletedID  int
 	err        error
 }
 
-func (m *mockCustomerStore) ListCustomers(ctx context.Context, search string) ([]models.Customer, error) {
+func (m *mockCustomerStore) ListCustomers(ctx context.Context, search string) (*[]models.Customer, error) {
 	m.lastSearch = search
 	if m.err != nil {
 		return nil, m.err
 	}
-	return m.customers, nil
+	return &m.customers, nil
 }
 
-func (m *mockCustomerStore) GetCustomerByID(ctx context.Context, id int) (models.Customer, error) {
+func (m *mockCustomerStore) GetCustomerByID(ctx context.Context, id int) (*models.Customer, error) {
 	if m.err != nil {
-		return models.Customer{}, m.err
+		return nil, m.err
 	}
-	for _, c := range m.customers {
-		if c.ID == id {
-			return c, nil
+	for i := range m.customers {
+		if m.customers[i].ID == id {
+			return &m.customers[i], nil
 		}
 	}
-	return models.Customer{}, fmt.Errorf("customer not found")
+	return nil, fmt.Errorf("customer not found")
 }
 
-func (m *mockCustomerStore) CreateCustomer(ctx context.Context, c models.Customer) (int, error) {
+func (m *mockCustomerStore) CreateCustomer(ctx context.Context, c models.Customer) (*int, error) {
 	if m.err != nil {
-		return -1, m.err
+		return nil, m.err
 	}
 	m.created = c
-	return 1, nil
+	id := 1
+	return &id, nil
 }
 
 func (m *mockCustomerStore) UpdateCustomer(ctx context.Context, c models.Customer) error {
@@ -91,8 +91,8 @@ func TestServiceCreateCustomer(t *testing.T) {
 				t.Fatalf("CreateCustomer() error = %v, wantErr = %v", err, tc.wantError)
 			}
 
-			if !tc.wantError && id != 1 {
-				t.Fatalf("CreateCustomer() id = %d, want 1", id)
+			if !tc.wantError && (id == nil || *id != 1) {
+				t.Fatalf("CreateCustomer() id = %v, want 1", id)
 			}
 		})
 	}

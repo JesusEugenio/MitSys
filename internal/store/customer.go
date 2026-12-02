@@ -11,9 +11,9 @@ import (
 )
 
 type CustomerStore interface {
-	ListCustomers(ctx context.Context, search string) ([]models.Customer, error)
-	GetCustomerByID(ctx context.Context, id int) (models.Customer, error)
-	CreateCustomer(ctx context.Context, c models.Customer) (int, error)
+	ListCustomers(ctx context.Context, search string) (*[]models.Customer, error)
+	GetCustomerByID(ctx context.Context, id int) (*models.Customer, error)
+	CreateCustomer(ctx context.Context, c models.Customer) (*int, error)
 	UpdateCustomer(ctx context.Context, c models.Customer) error
 }
 
@@ -27,7 +27,7 @@ func NewCustomerStore(db DBTX) CustomerStore {
 	}
 }
 
-func (s *customerStore) ListCustomers(ctx context.Context, search string) ([]models.Customer, error) {
+func (s *customerStore) ListCustomers(ctx context.Context, search string) (*[]models.Customer, error) {
 	query := `
 		SELECT id, full_name, address, phone
 		FROM customers
@@ -48,10 +48,10 @@ func (s *customerStore) ListCustomers(ctx context.Context, search string) ([]mod
 		}
 		customers = append(customers, c)
 	}
-	return customers, rows.Err()
+	return &customers, rows.Err()
 }
 
-func (s *customerStore) GetCustomerByID(ctx context.Context, id int) (models.Customer, error) {
+func (s *customerStore) GetCustomerByID(ctx context.Context, id int) (*models.Customer, error) {
 	query := `
 		SELECT id, full_name, address, phone
 		FROM customers
@@ -61,14 +61,14 @@ func (s *customerStore) GetCustomerByID(ctx context.Context, id int) (models.Cus
 	err := s.db.QueryRow(ctx, query, id).Scan(&c.ID, &c.FullName, &c.Address, &c.Phone)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) || errors.Is(err, sql.ErrNoRows) {
-			return models.Customer{}, fmt.Errorf("client not found")
+			return nil, fmt.Errorf("client not found")
 		}
-		return models.Customer{}, fmt.Errorf("error getting customer: %w", err)
+		return nil, fmt.Errorf("error getting customer: %w", err)
 	}
-	return c, nil
+	return &c, nil
 }
 
-func (s *customerStore) CreateCustomer(ctx context.Context, c models.Customer) (int, error) {
+func (s *customerStore) CreateCustomer(ctx context.Context, c models.Customer) (*int, error) {
 	query := `
 		INSERT INTO customers (full_name, address, phone)
 		VALUES ($1, $2, $3)
@@ -77,9 +77,9 @@ func (s *customerStore) CreateCustomer(ctx context.Context, c models.Customer) (
 	var id int
 	err := s.db.QueryRow(ctx, query, c.FullName, c.Address, c.Phone).Scan(&id)
 	if err != nil {
-		return 0, fmt.Errorf("error creating customer: %w", err)
+		return nil, fmt.Errorf("error creating customer: %w", err)
 	}
-	return id, nil
+	return &id, nil
 }
 
 func (s *customerStore) UpdateCustomer(ctx context.Context, c models.Customer) error {
