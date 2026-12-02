@@ -1,0 +1,172 @@
+package store
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/JesusEugenio/MitSys/internal/models"
+	"github.com/jackc/pgx/v5"
+)
+
+type DeliveryOrderStore interface {
+	CreateDeliveryOrder(ctx context.Context, dO *models.Order) (int, error)
+	SearchDeliveryOrder(ctx context.Context, id int) (*models.Order, error)
+	ListDeliveryOrder(ctx context.Context, statusFilter string) ([]*models.Order, error)
+	UpdateDeliveryOrder(ctx context.Context, dO *models.Order) error
+	CancelDeliveryOrder(ctx context.Context, id int) error
+}
+
+type deliveryOrderStore struct {
+	db DBTX
+}
+
+func NewDeliveryOrder(db DBTX) DeliveryOrderStore {
+	return &deliveryOrderStore{
+		db: db,
+	}
+}
+
+// Create POST /delivery/new
+// Nota: Por default los pedidos ingresan como "pending"
+func (s *deliveryOrderStore) CreateDeliveryOrder(ctx context.Context, dO *models.Order) (int, error) {
+	var id int
+
+	var deliveryId *int
+	if dO.User != nil && dO.User.ID > 0 { //Por si no mandan al repartidor que el id sea nil
+		deliveryId = &dO.User.ID
+	}
+
+	query := `INSERT INTO delivery_orders (sale_id, user_id) VALUES ($1, $2) RETURNING id`
+
+	err := s.db.QueryRow(ctx, query, dO.Sale.ID, deliveryId).Scan(&id)
+
+	if err != nil {
+		return -1, fmt.Errorf("error creating a new delivery order: %w", err)
+	}
+
+	return id, nil
+}
+
+// Buscar una orden GET /delivery/{id} y GET /delivery/update/{id}
+func (s *deliveryOrderStore) SearchDeliveryOrder(ctx context.Context, id int) (*models.Order, error) {
+	var order models.Order
+
+	//LEFT permite que se traigan los campos aunque el user sea nil, de lo contrario no regresaria esos registros
+	query := `	SELECT
+					do.id, do.delivery_status,
+					st.id, st.total_amount, st.created_at, st.status,
+					c.id, c.full_name, c.address, c.phone,
+					u.id, u.full_name
+				FROM delivery_orders AS do
+				INNER JOIN sale_transactions AS st ON do.sale_id=st.id
+				INNER JOIN customers AS c ON st.customer_id=c.id
+				LEFT JOIN users AS u ON do.user_id=u.id
+				WHERE do.id = $1
+			`
+	var driverId *int //Por si no hay repartidor asignado
+	var driverName *string
+
+	err := s.db.QueryRow(ctx, query, id).Scan(&order.ID, &order.DeliveryStatus, &order.Sale.ID, &order.Sale.TotalAmount,
+		&order.Sale.CreatedAt, &order.Sale.Status, &order.Sale.Customer.ID, &order.Sale.Customer.FullName,
+		&order.Sale.Customer.Address, &order.Sale.Customer.Phone, &driverId, &driverName)
+
+	if err != nil {
+		return nil, fmt.Errorf("error searching delivery order: %w", err)
+	}
+
+	if driverId != nil { //Asegurarse que la estructura tenga repartidor, si es que tiene asignado
+		order.User = &models.User{
+			ID: *driverId, FullName: *driverName,
+		}
+	}
+
+	return &order, nil
+}
+
+// Lista de ordenes con filtro por status GET /delivery/
+func (s *deliveryOrderStore) ListDeliveryOrder(ctx context.Context, status string) ([]*models.Order, error) {
+
+	query := `	SELECT
+					do.id, do.delivery_status,
+					st.id, st.total_amount, st.created_at,
+					c.id, c.full_name, c.address, c.phone,
+					u.id, u.full_name
+				FROM delivery_orders AS do
+				INNER JOIN sale_transactions AS st ON do.sale_id=st.id
+				INNER JOIN customers AS c ON st.customer_id=c.id
+				LEFT JOIN users AS u ON do.user_id=u.id
+				WHERE ($1 = '' OR do.delivery_status=$1)
+				ORDER BY do.id DESC
+			`
+
+	rows, err := s.db.Query(ctx, query, status)
+	if err != nil {
+		return nil, fmt.Errorf("error querying delivery orders: %w", err)
+	}
+	defer rows.Close()
+
+	var orders []*models.Order
+	for rows.Next() {
+		var order models.Order
+		var driverId *int //Por si no hay repartidor asignado
+		var driverName *string
+
+		err := rows.Scan(&order.ID, &order.DeliveryStatus, &order.Sale.ID, &order.Sale.TotalAmount,
+			&order.Sale.CreatedAt, &order.Sale.Customer.ID, &order.Sale.Customer.FullName,
+			&order.Sale.Customer.Address, &order.Sale.Customer.Phone, &driverId, &driverName)
+
+		if err != nil {
+			return nil, fmt.Errorf("error scanning delivery row: %w", err)
+		}
+
+		if driverId != nil { //Asegurarse que la estructura tenga repartidor, si es que tiene asignado
+			order.User = &models.User{
+				ID: *driverId, FullName: *driverName,
+			}
+		}
+
+		orders = append(orders, &order)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating delivery rows: %w", err)
+	}
+
+	return orders, nil
+}
+
+// Actualizar PUT /delivery/update/{id}
+func (s *deliveryOrderStore) UpdateDeliveryOrder(ctx context.Context, dO *models.Order) error {
+	var driverId *int
+	if dO.User != nil && dO.User.ID > 0 {
+		driverId = &dO.User.ID
+	}
+
+	query := `UPDATE delivery_orders SET user_id=$1, delivery_status = $2 WHERE id=$3`
+
+	cmdTag, err := s.db.Exec(ctx, query, driverId, dO.DeliveryStatus, dO.ID)
+
+	if err != nil {
+		return fmt.Errorf("error updating delivery order: %w", err)
+	}
+	if cmdTag.RowsAffected() == 0 { //Si no se modifico nada
+		return pgx.ErrNoRows
+	}
+
+	return nil
+}
+
+// Cancelar pedido(baja logica) DELETE /delivery/delete/{id}
+func (s *deliveryOrderStore) CancelDeliveryOrder(ctx context.Context, id int) error {
+	query := `UPDATE delivery_orders SET delivery_status='cancelled' WHERE id=$1`
+
+	cmdTag, err := s.db.Exec(ctx, query, id)
+	if err != nil {
+		return fmt.Errorf("error cancelling delivery order: %w", err)
+	}
+	if cmdTag.RowsAffected() == 0 { //Si no se modifico nada
+		return pgx.ErrNoRows
+	}
+
+	return nil
+}
