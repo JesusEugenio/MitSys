@@ -30,5 +30,10 @@ func (s *Server) inventoryRoutes() chi.Router {
 		r.Put("/", s.inventoryHandler.UpdateProduct)
 	})
 
+	r.Route("/delete/{id}", func(r chi.Router) {
+		r.Get("/", s.inventoryHandler.DeleteProductForm)
+		r.Post("/", s.inventoryHandler.DeleteProduct)
+	})
+
 	return r
 }

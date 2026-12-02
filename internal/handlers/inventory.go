@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/JesusEugenio/MitSys/internal/models"
 	"github.com/JesusEugenio/MitSys/internal/service"
+	"github.com/JesusEugenio/MitSys/internal/store"
 	"github.com/JesusEugenio/MitSys/internal/tmpls"
 	"github.com/go-chi/chi/v5"
 	"github.com/shopspring/decimal"
@@ -252,6 +254,53 @@ func (h *InventoryHandler) UpdateProductForm(w http.ResponseWriter, r *http.Requ
 
 	err = h.Tmpl.Render(w, r, "inventory/updateProduct.html", product)
 
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+}
+
+func (h *InventoryHandler) DeleteProduct(w http.ResponseWriter, r *http.Request) {
+	idParam := chi.URLParam(r, "id")
+	id, err := strconv.Atoi(idParam)
+	if err != nil || id <= 0 {
+		http.Error(w, "invalid ID", http.StatusBadRequest)
+		return
+	}
+
+	_, err = h.Service.DeleteProduct(r.Context(), id)
+
+	if err != nil {
+		if errors.Is(err, store.ErrProductNotFound) {
+			http.Error(w, "product not found", http.StatusNotFound)
+			return
+		}
+		http.Error(w, "error deleting a product", http.StatusBadRequest)
+		return
+	}
+	http.Redirect(w, r, "/inventory/", http.StatusSeeOther)
+
+}
+
+func (h *InventoryHandler) DeleteProductForm(w http.ResponseWriter, r *http.Request) {
+	idParam := chi.URLParam(r, "id")
+	id, err := strconv.Atoi(idParam)
+	if err != nil || id <= 0 {
+		http.Error(w, "invalid product id", http.StatusBadRequest)
+		return
+	}
+
+	product, err := h.Service.ViewProduct(r.Context(), id)
+
+	if err != nil {
+		if errors.Is(err, store.ErrProductNotFound) {
+			http.Error(w, "product not found", http.StatusNotFound)
+			return
+		}
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	err = h.Tmpl.Render(w, r, "inventory/deleteProduct.html", product)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

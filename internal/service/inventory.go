@@ -13,8 +13,9 @@ type InventoryService interface {
 	CreateProduct(ctx context.Context, p models.Product) (int, error)
 	UpdateProductPrice(ctx context.Context, id int, newPrice decimal.Decimal) error
 	SearchProducts(ctx context.Context, search string) ([]models.Product, error)
-	ViewProduct(ctx context.Context, id int) (models.Product, error)
+	ViewProduct(ctx context.Context, id int) (*models.Product, error)
 	UpdateProduct(ctx context.Context, id int, p models.Product) error
+	DeleteProduct(ctx context.Context, id int) (bool, error)
 }
 
 type inventoryService struct {
@@ -58,10 +59,10 @@ func (s inventoryService) SearchProducts(ctx context.Context, search string) ([]
 	return products, nil
 }
 
-func (s inventoryService) ViewProduct(ctx context.Context, id int) (models.Product, error) {
+func (s inventoryService) ViewProduct(ctx context.Context, id int) (*models.Product, error) {
 	product, err := s.InventoryStore.ViewProduct(ctx, id)
 	if err != nil {
-		return models.Product{}, fmt.Errorf("error searching for the product: %w", err)
+		return nil, fmt.Errorf("error searching for the product: %w", err)
 	}
 
 	return product, nil
@@ -75,4 +76,14 @@ func (s inventoryService) UpdateProduct(ctx context.Context, id int, p models.Pr
 	}
 
 	return nil
+}
+
+func (s inventoryService) DeleteProduct(ctx context.Context, id int) (bool, error) {
+	result, err := s.InventoryStore.DeleteProduct(ctx, id)
+
+	if err != nil {
+		return false, fmt.Errorf("error deleting product in datastore: %w", err)
+	}
+
+	return result, nil
 }

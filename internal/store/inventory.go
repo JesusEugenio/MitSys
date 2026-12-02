@@ -15,8 +15,9 @@ type InvetoryStore interface {
 	CreateProduct(ctx context.Context, p models.Product) (int, error)
 	UpdateProductPrice(ctx context.Context, id int, newPrice decimal.Decimal) error
 	SearchProducts(ctx context.Context, search string) ([]models.Product, error)
-	ViewProduct(ctx context.Context, id int) (models.Product, error)
+	ViewProduct(ctx context.Context, id int) (*models.Product, error)
 	UpdateProduct(ctx context.Context, id int, p models.Product) error
+	DeleteProduct(ctx context.Context, id int) (bool, error)
 }
 
 type inventoryStore struct {
@@ -96,7 +97,7 @@ func (s *inventoryStore) SearchProducts(ctx context.Context, search string) ([]m
 	return products, nil
 }
 
-func (s *inventoryStore) ViewProduct(ctx context.Context, id int) (models.Product, error) {
+func (s *inventoryStore) ViewProduct(ctx context.Context, id int) (*models.Product, error) {
 	query := `SELECT id, cut_name, price_per_kilo, available_stock, is_active FROM products WHERE  id = $1 AND is_active = TRUE`
 
 	var p models.Product
@@ -110,12 +111,12 @@ func (s *inventoryStore) ViewProduct(ctx context.Context, id int) (models.Produc
 
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return models.Product{}, fmt.Errorf("product not found")
+			return nil, fmt.Errorf("product not found")
 		}
-		return models.Product{}, fmt.Errorf("error searching for the product: %w", err)
+		return nil, fmt.Errorf("error searching for the product: %w", err)
 	}
 
-	return p, nil
+	return &p, nil
 }
 
 func (s *inventoryStore) UpdateProduct(ctx context.Context, id int, p models.Product) error {
@@ -132,4 +133,21 @@ func (s *inventoryStore) UpdateProduct(ctx context.Context, id int, p models.Pro
 	}
 
 	return nil
+}
+
+var ErrProductNotFound = errors.New("product not found")
+
+func (s *inventoryStore) DeleteProduct(ctx context.Context, id int) (bool, error) {
+	query := `UPDATE products SET is_active = FALSE WHERE id = $1 AND is_active = TRUE`
+
+	result, err := s.db.Exec(ctx, query, id)
+	if err != nil {
+		return false, fmt.Errorf("error deleting product: %w", err)
+	}
+
+	if result.RowsAffected() == 0 {
+		return false, ErrProductNotFound
+	}
+
+	return true, nil
 }
