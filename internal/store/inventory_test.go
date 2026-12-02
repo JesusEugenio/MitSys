@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/JesusEugenio/MitSys/internal/models"
@@ -295,6 +296,75 @@ func TestUpdateProduct(t *testing.T) {
 
 			if (err != nil) != tc.wantError {
 				t.Fatalf("UpdateProduct() error = %v, wantError = %v ", err, tc.wantError)
+			}
+		})
+	}
+}
+
+func TestDeleteProduct(t *testing.T) {
+	testCases := []struct {
+		name      string
+		setup     func(t *testing.T, tx pgx.Tx, id int, CutName string, PricePerKilo decimal.Decimal, AvailableStock decimal.Decimal, isActive bool)
+		id        int
+		isActive  bool
+		wantError bool
+	}{
+		{
+			name:      "success | delete existing product",
+			setup:     seedProduct,
+			id:        200,
+			isActive:  true,
+			wantError: false,
+		},
+		{
+			name:      "error | product is already inactive",
+			setup:     seedProduct,
+			id:        201,
+			isActive:  false,
+			wantError: true,
+		},
+		{
+			name:      "error | product not found",
+			setup:     nil,
+			id:        999,
+			isActive:  false,
+			wantError: true,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			tx, err := testPool.Begin(context.Background())
+			if err != nil {
+				t.Fatalf("error  initializing transaction for test: %v", err)
+			}
+			t.Cleanup(func() {
+				err = tx.Rollback(context.Background())
+				if err != nil {
+					t.Logf("error making rollback in transaction: %v", err)
+				}
+			})
+
+			if tc.setup != nil {
+				tc.setup(t, tx, tc.id, "Membrillo", decimal.RequireFromString("99"), decimal.RequireFromString("14"), tc.isActive)
+			}
+
+			store := NewInventory(tx)
+			result, err := store.DeleteProduct(context.Background(), tc.id)
+
+			if (err != nil) != tc.wantError {
+				t.Fatalf("DeleteProduct() error = %v, wantError = %v ", err, tc.wantError)
+			}
+
+			if tc.wantError {
+				if !errors.Is(err, ErrProductNotFound) {
+					t.Fatalf("DeleteProduct() error = %v, wantError = %v ", err, ErrProductNotFound)
+				}
+				return
+			}
+
+			if !result {
+				t.Errorf("DeleteProduct[%d] result = false, want false", tc.id)
 			}
 		})
 	}

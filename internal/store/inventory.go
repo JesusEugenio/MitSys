@@ -20,6 +20,8 @@ type InvetoryStore interface {
 	DeleteProduct(ctx context.Context, id int) (bool, error)
 }
 
+var ErrProductNotFound = errors.New("product not found")
+
 type inventoryStore struct {
 	db DBTX
 }
@@ -111,7 +113,7 @@ func (s *inventoryStore) ViewProduct(ctx context.Context, id int) (*models.Produ
 
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, fmt.Errorf("product not found")
+			return nil, ErrProductNotFound
 		}
 		return nil, fmt.Errorf("error searching for the product: %w", err)
 	}
@@ -129,13 +131,11 @@ func (s *inventoryStore) UpdateProduct(ctx context.Context, id int, p models.Pro
 	}
 
 	if result.RowsAffected() == 0 {
-		return fmt.Errorf("product not found")
+		return ErrProductNotFound
 	}
 
 	return nil
 }
-
-var ErrProductNotFound = errors.New("product not found")
 
 func (s *inventoryStore) DeleteProduct(ctx context.Context, id int) (bool, error) {
 	query := `UPDATE products SET is_active = FALSE WHERE id = $1 AND is_active = TRUE`

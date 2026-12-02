@@ -158,6 +158,10 @@ func (h *InventoryHandler) ViewProduct(w http.ResponseWriter, r *http.Request) {
 
 	product, err := h.Service.ViewProduct(r.Context(), id)
 	if err != nil {
+		if errors.Is(err, store.ErrProductNotFound) {
+			http.Error(w, "product not found", http.StatusNotFound)
+			return
+		}
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -233,7 +237,11 @@ func (h *InventoryHandler) UpdateProduct(w http.ResponseWriter, r *http.Request)
 	err = h.Service.UpdateProduct(r.Context(), id, updatedProduct)
 
 	if err != nil {
-		http.Error(w, "error updating a product", http.StatusBadRequest)
+		if errors.Is(err, store.ErrProductNotFound) {
+			http.Error(w, "product not found", http.StatusNotFound)
+			return
+		}
+		http.Error(w, "error updating a product", http.StatusInternalServerError)
 		return
 	}
 }
@@ -248,6 +256,10 @@ func (h *InventoryHandler) UpdateProductForm(w http.ResponseWriter, r *http.Requ
 
 	product, err := h.Service.ViewProduct(r.Context(), id)
 	if err != nil {
+		if errors.Is(err, store.ErrProductNotFound) {
+			http.Error(w, "product not found", http.StatusNotFound)
+			return
+		}
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -255,6 +267,10 @@ func (h *InventoryHandler) UpdateProductForm(w http.ResponseWriter, r *http.Requ
 	err = h.Tmpl.Render(w, r, "inventory/updateProduct.html", product)
 
 	if err != nil {
+		if errors.Is(err, store.ErrProductNotFound) {
+			http.Error(w, "product not found", http.StatusNotFound)
+			return
+		}
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -275,11 +291,10 @@ func (h *InventoryHandler) DeleteProduct(w http.ResponseWriter, r *http.Request)
 			http.Error(w, "product not found", http.StatusNotFound)
 			return
 		}
-		http.Error(w, "error deleting a product", http.StatusBadRequest)
+		http.Error(w, "error deleting a product", http.StatusInternalServerError)
 		return
 	}
 	http.Redirect(w, r, "/inventory/", http.StatusSeeOther)
-
 }
 
 func (h *InventoryHandler) DeleteProductForm(w http.ResponseWriter, r *http.Request) {
