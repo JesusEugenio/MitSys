@@ -1,0 +1,234 @@
+package store
+
+import (
+	"context"
+	"strings"
+	"testing"
+
+	"github.com/JesusEugenio/MitSys/internal/models"
+	"github.com/jackc/pgx/v5"
+)
+
+func TestCreateCustomer(t *testing.T) {
+	testCases := []struct {
+		name      string
+		customer  models.Customer
+		wantError bool
+	}{
+		{
+			name: "success | create new customer",
+			customer: models.Customer{
+				FullName: "Juan De los Juanes",
+				Address:  "Av. Universidad 123, Aguascalientes",
+				Phone:    "4581214605",
+			},
+			wantError: false,
+		},
+		{
+			name: "error | full_name exceeds 60 characters",
+			customer: models.Customer{
+				FullName: strings.Repeat("A", 61),
+				Address:  "Calle Centro 45",
+				Phone:    "4581214605",
+			},
+			wantError: true,
+		},
+		{
+			name: "error | phone exceeds 20 characters",
+			customer: models.Customer{
+				FullName: "María Lopez",
+				Address:  "Calle Norte 10",
+				Phone:    strings.Repeat("1", 21),
+			},
+			wantError: true,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			tx, err := testPool.Begin(context.Background())
+			if err != nil {
+				t.Fatalf("error initializing transaction for test: %v", err)
+			}
+			t.Cleanup(func() {
+				err = tx.Rollback(context.Background())
+				if err != nil {
+					t.Logf("error making rollback in transaction: %v", err)
+				}
+			})
+
+			store := NewCustomerStore(tx)
+			id, err := store.CreateCustomer(context.Background(), tc.customer)
+
+			if (err != nil) != tc.wantError {
+				t.Fatalf("CreateCustomer() error = %v, wantErr = %v", err, tc.wantError)
+			}
+
+			if !tc.wantError && (id == nil || *id == 0) {
+				t.Fatal("CreateCustomer() returned nil or zero ID")
+			}
+		})
+	}
+}
+
+func TestGetCustomerByID(t *testing.T) {
+	testCases := []struct {
+		name      string
+		setup     func(t *testing.T, tx pgx.Tx, id int, fullName string, address string, phone string)
+		id        int
+		wantError bool
+	}{
+		{
+			name:      "success | get existing customer",
+			setup:     seedCustomer,
+			id:        100,
+			wantError: false,
+		},
+		{
+			name:      "error | customer not found",
+			setup:     nil,
+			id:        999,
+			wantError: true,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			tx, err := testPool.Begin(context.Background())
+			if err != nil {
+				t.Fatalf("error initializing transaction for test: %v", err)
+			}
+			t.Cleanup(func() {
+				err = tx.Rollback(context.Background())
+				if err != nil {
+					t.Logf("error making rollback in transaction: %v", err)
+				}
+			})
+
+			if tc.setup != nil {
+				tc.setup(t, tx, tc.id, "Carlos Ruiz", "Blvd. Zacatecas 500", "4581214605")
+			}
+
+			store := NewCustomerStore(tx)
+			customer, err := store.GetCustomerByID(context.Background(), tc.id)
+			if (err != nil) != tc.wantError {
+				t.Fatalf("GetCustomerByID() error = %v, wantErr = %v", err, tc.wantError)
+			}
+
+			if !tc.wantError && (customer == nil || customer.ID != tc.id) {
+				t.Fatalf("GetCustomerByID() got = %+v, want ID = %d", customer, tc.id)
+			}
+		})
+	}
+}
+
+func TestListCustomers(t *testing.T) {
+	testCases := []struct {
+		name      string
+		setup     func(t *testing.T, tx pgx.Tx, id int, fullName string, address string, phone string)
+		search    string
+		wantCount int
+	}{
+		{
+			name:      "success | list all customers",
+			setup:     seedCustomer,
+			search:    "",
+			wantCount: 2,
+		},
+		{
+			name:      "success | filter customers by name",
+			setup:     seedCustomer,
+			search:    "ana",
+			wantCount: 1,
+		},
+		{
+			name:      "success | filter customers by phone",
+			setup:     seedCustomer,
+			search:    "2220002",
+			wantCount: 1,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			tx, err := testPool.Begin(context.Background())
+			if err != nil {
+				t.Fatalf("error initializing transaction for test: %v", err)
+			}
+			t.Cleanup(func() {
+				err = tx.Rollback(context.Background())
+				if err != nil {
+					t.Logf("error making rollback in transaction: %v", err)
+				}
+			})
+
+			if tc.setup != nil {
+				tc.setup(t, tx, 201, "Ana Liza", "Dir 1", "4581214605")
+				tc.setup(t, tx, 202, "Pedro Sánchez", "Dir 2", "4582220002")
+			}
+
+			store := NewCustomerStore(tx)
+			list, err := store.ListCustomers(context.Background(), tc.search)
+			if err != nil {
+				t.Fatalf("ListCustomers() unexpected error: %v", err)
+			}
+
+			if list == nil || len(*list) != tc.wantCount {
+				t.Fatalf("ListCustomers() len = %v, want %d", list, tc.wantCount)
+			}
+		})
+	}
+}
+
+func TestUpdateCustomer(t *testing.T) {
+	testCases := []struct {
+		name      string
+		setup     func(t *testing.T, tx pgx.Tx, id int, fullName string, address string, phone string)
+		id        int
+		wantError bool
+	}{
+		{
+			name:      "success | update existing customer",
+			setup:     seedCustomer,
+			id:        300,
+			wantError: false,
+		},
+		{
+			name:      "error | customer not found",
+			setup:     nil,
+			id:        999,
+			wantError: true,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			tx, err := testPool.Begin(context.Background())
+			if err != nil {
+				t.Fatalf("error initializing transaction for test: %v", err)
+			}
+			t.Cleanup(func() {
+				err = tx.Rollback(context.Background())
+				if err != nil {
+					t.Logf("error making rollback in transaction: %v", err)
+				}
+			})
+
+			if tc.setup != nil {
+				tc.setup(t, tx, tc.id, "Luis Torres", "Calle Vieja", "4581214605")
+			}
+
+			store := NewCustomerStore(tx)
+			err = store.UpdateCustomer(context.Background(), models.Customer{
+				ID:       tc.id,
+				FullName: "Luis Actualizado",
+				Address:  "Calle Nueva",
+				Phone:    "4496195622",
+			})
+
+			if (err != nil) != tc.wantError {
+				t.Fatalf("UpdateCustomer() error = %v, wantErr = %v", err, tc.wantError)
+			}
+		})
+	}
+}

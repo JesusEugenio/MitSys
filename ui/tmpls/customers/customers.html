@@ -1,0 +1,64 @@
+{{ define "content" }}
+
+<h2>Directorio de Clientes</h2>
+
+<div>
+    <label for="search">Buscar cliente (Nombre o Teléfono):</label>
+    <input type="search"
+           id="search"
+           name="search"
+           hx-get="/customers"
+           hx-trigger="input changed delay:300ms, search"
+           hx-target="#customers-table"
+           hx-select="#customers-table"
+           hx-swap="outerHTML">
+</div>
+
+<br>
+
+<table id="customers-table" border="1">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Nombre Completo</th>
+            <th>Teléfono</th>
+            <th>Dirección</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{ range . }}
+        <tr>
+            <td>{{ .ID }}</td>
+            <td>{{ .FullName }}</td>
+            <td>{{ .Phone }}</td>
+            <td>{{ .Address }}</td>
+            <td>
+                <button type="button"
+                        hx-get="/customers/{{ .ID }}"
+                        hx-target="#content"
+                        hx-push-url="true">
+                    Ver
+                </button>
+            </td>
+        </tr>
+        {{ else }}
+        <tr>
+            <td colspan="5">No se encontraron clientes registrados.</td>
+        </tr>
+        {{ end }}
+    </tbody>
+</table>
+
+<br>
+
+<div>
+    <button type="button"
+            hx-get="/customers/new"
+            hx-target="#content"
+            hx-push-url="true">
+            Registrar Nuevo Cliente
+    </button>
+</div>
+
+{{ end }}
