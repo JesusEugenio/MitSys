@@ -67,7 +67,15 @@ func run(ctx context.Context) error {
 	InventoryService := service.NewInvetoryService(InventoryStore)
 	InventoryHandler := handlers.NewInventoryHandler(InventoryService, tmplCache)
 
-	routerServer := router.NewServer(InventoryHandler)
+	SaleStore := store.NewSaleStore(pool)
+	SaleService := service.NewSaleService(SaleStore)
+	SaleHandler := handlers.NewSaleHandler(SaleService, tmplCache)
+
+	CustomerStore := store.NewCustomerStore(pool)
+	CustomerService := service.NewCustomerService(CustomerStore)
+	CustomerHandler := handlers.NewCustomerHandler(CustomerService, tmplCache)
+
+	routerServer := router.NewServer(InventoryHandler, SaleHandler, CustomerHandler)
 	r := routerServer.Setup()
 
 	address := ":" + cfg.Port

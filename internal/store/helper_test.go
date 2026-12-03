@@ -3,8 +3,10 @@ package store
 import (
 	"context"
 	"testing"
+  "time"
 
 	"github.com/jackc/pgx/v5"
+  "github.com/shopspring/decimal"
 )
 
 func seedUser(t *testing.T, tx pgx.Tx, email string, fullname string) {
@@ -13,5 +15,24 @@ func seedUser(t *testing.T, tx pgx.Tx, email string, fullname string) {
 	_, err := tx.Exec(context.Background(), query, email, fullname, "32904u02jr34hh349fu89h34uy")
 	if err != nil {
 		t.Fatalf("error creating seed user: %v", err)
+	}
+}
+
+// seedSale inserts a sale transaction with explicit sale_type and created_at for store tests
+func seedSale(t *testing.T, tx pgx.Tx, id int, totalAmount decimal.Decimal, status string, saleType string, createdAt time.Time) {
+	t.Helper()
+	query := `INSERT INTO sale_transactions (id, total_amount, created_at, status, sale_type) VALUES ($1, $2, $3, $4, $5)`
+	_, err := tx.Exec(context.Background(), query, id, totalAmount, createdAt, status, saleType)
+	if err != nil {
+		t.Fatalf("error creating seed sale: %v", err)
+	}
+}
+
+func seedCustomer(t *testing.T, tx pgx.Tx, id int, fullName string, address string, phone string) {
+	t.Helper()
+	query := `INSERT INTO customers (id, full_name, address, phone) VALUES ($1, $2, $3, $4)`
+	_, err := tx.Exec(context.Background(), query, id, fullName, address, phone)
+	if err != nil {
+		t.Fatalf("error creating seed customer: %v", err)
 	}
 }
