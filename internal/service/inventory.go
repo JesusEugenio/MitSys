@@ -22,7 +22,7 @@ type inventoryService struct {
 	InventoryStore store.InvetoryStore
 }
 
-func NewInvetoryService(s store.InvetoryStore) InventoryService {
+func NewInventoryService(s store.InvetoryStore) InventoryService {
 	return &inventoryService{InventoryStore: s}
 }
 

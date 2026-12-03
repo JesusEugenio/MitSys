@@ -13,7 +13,7 @@ import (
 
 type InvetoryStore interface {
 	CreateProduct(ctx context.Context, p models.Product) (int, error)
-	UpdateProductPrice(ctx context.Context, id int, newPrice decimal.Decimal) error
+	//UpdateProductPrice(ctx context.Context, id int, newPrice decimal.Decimal) error
 	SearchProducts(ctx context.Context, search string) ([]models.Product, error)
 	ViewProduct(ctx context.Context, id int) (*models.Product, error)
 	UpdateProduct(ctx context.Context, id int, p models.Product) error
