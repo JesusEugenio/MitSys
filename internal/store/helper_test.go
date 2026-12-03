@@ -10,6 +10,15 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+func seedUser(t *testing.T, tx pgx.Tx, email string, fullname string) {
+	t.Helper()
+	query := `INSERT INTO users (email, full_name, password) VALUES ($1,$2,$3)`
+	_, err := tx.Exec(context.Background(), query, email, fullname, "32904u02jr34hh349fu89h34uy")
+	if err != nil {
+		t.Fatalf("error creating seed user: %v", err)
+	}
+}
+
 // seedSale inserts a sale transaction with explicit sale_type and created_at for store tests
 func seedSale(t *testing.T, tx pgx.Tx, id int, totalAmount decimal.Decimal, status string, saleType string, createdAt time.Time) {
 	t.Helper()

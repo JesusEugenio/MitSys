@@ -1,0 +1,29 @@
+{{ define "content" }}
+<div>
+    <div>
+        <h1>Mitsys Login</h1>
+        <p>Sistemas de control de la Carnicería Huerta</p>
+    </div>
+    <div>
+        <form hx-post="/login">
+
+            <div>
+            <label>Correo Electrónico</label>
+                <input type="email" name="email" placeholder="ejemplo@gmail.com">
+            </div>
+
+            <div>
+            <label>Contraseña</label>
+                <input type="password" name="password">
+            </div>
+
+            <div>
+                <button type="submit">
+                    Iniciar Sesión
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+{{ end }}
