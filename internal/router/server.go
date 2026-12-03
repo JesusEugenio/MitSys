@@ -12,13 +12,15 @@ type Server struct {
 	router           *chi.Mux
 	inventoryHandler *handlers.InventoryHandler
 	saleHandler      *handlers.SaleHandler
+	customerHandler  *handlers.CustomerHandler
 }
 
-func NewServer(invH *handlers.InventoryHandler, saleH *handlers.SaleHandler) *Server {
+func NewServer(invH *handlers.InventoryHandler, saleH *handlers.SaleHandler, cusH *handlers.CustomerHandler) *Server {
 	return &Server{
 		router:           chi.NewRouter(),
 		inventoryHandler: invH,
 		saleHandler:      saleH,
+		customerHandler:  cusH,
 	}
 }
 
@@ -32,6 +34,7 @@ func (s *Server) Setup() *chi.Mux {
 
 	s.router.Mount("/inventory", s.inventoryRoutes())
 	s.router.Mount("/sale", s.saleRoutes())
+	s.router.Mount("/customers", s.customerRoutes())
 
 	return s.router
 }
