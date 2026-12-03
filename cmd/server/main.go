@@ -64,7 +64,7 @@ func run(ctx context.Context) error {
 	}
 
 	InventoryStore := store.NewInventory(pool)
-	InventoryService := service.NewInvetoryService(InventoryStore)
+	InventoryService := service.NewInventoryService(InventoryStore)
 	InventoryHandler := handlers.NewInventoryHandler(InventoryService, tmplCache)
 
 	routerServer := router.NewServer(InventoryHandler)
