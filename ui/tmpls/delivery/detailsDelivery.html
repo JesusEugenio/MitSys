@@ -1,0 +1,48 @@
+{{ define "content" }}
+
+<h2>Detalle del Pedido a Domicilio</h2>
+
+<div>
+    <p><strong>ID Pedido:</strong> {{ .ID }}</p>
+    <p><strong>Estado de Entrega:</strong> {{ .DeliveryStatus }}</p>
+    <p>
+        <strong>Repartidor:</strong>
+        {{ if .User }}
+            {{ .User.FullName }} (ID: {{ .User.ID }})
+        {{ else }}
+            Sin asignar
+        {{ end }}
+    </p>
+    <p><strong>ID Venta:</strong> {{ .Sale.ID }}</p>
+    <p><strong>Total:</strong> ${{ .Sale.TotalAmount }}</p>
+    <p><strong>Estado de Venta:</strong> {{ .Sale.Status }}</p>
+    <p><strong>Cliente:</strong> {{ .Sale.Customer.FullName }}</p>
+    <p><strong>Teléfono:</strong> {{ .Sale.Customer.Phone }}</p>
+    <p><strong>Dirección:</strong> {{ .Sale.Customer.Address }}</p>
+</div>
+
+<br>
+
+<div>
+    <button type="button"
+            hx-get="/delivery/update/{{ .ID }}"
+            hx-target="#content"
+            hx-push-url="true">
+        Editar Pedido
+    </button>
+    {{ if ne .DeliveryStatus "cancelled" }}
+    <button type="button"
+            hx-delete="/delivery/delete/{{ .ID }}"
+            hx-confirm="¿Seguro que deseas cancelar este pedido a domicilio?">
+        Cancelar Pedido
+    </button>
+    {{ end }}
+    <button type="button"
+            hx-get="/delivery"
+            hx-target="#content"
+            hx-push-url="true">
+        Volver a Pedidos
+    </button>
+</div>
+
+{{ end }}

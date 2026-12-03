@@ -1,0 +1,99 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+
+	"github.com/JesusEugenio/MitSys/internal/models"
+	"github.com/jackc/pgx/v5"
+)
+
+type CustomerStore interface {
+	ListCustomers(ctx context.Context, search string) (*[]models.Customer, error)
+	GetCustomerByID(ctx context.Context, id int) (*models.Customer, error)
+	CreateCustomer(ctx context.Context, c models.Customer) (*int, error)
+	UpdateCustomer(ctx context.Context, c models.Customer) error
+}
+
+type customerStore struct {
+	db DBTX
+}
+
+func NewCustomerStore(db DBTX) CustomerStore {
+	return &customerStore{
+		db: db,
+	}
+}
+
+func (s *customerStore) ListCustomers(ctx context.Context, search string) (*[]models.Customer, error) {
+	query := `
+		SELECT id, full_name, address, phone
+		FROM customers
+		WHERE ($1 = '' OR full_name ILIKE '%' || $1 || '%' OR phone ILIKE '%' || $1 || '%')
+		ORDER BY full_name ASC`
+
+	rows, err := s.db.Query(ctx, query, search)
+	if err != nil {
+		return nil, fmt.Errorf("error listing customers: %w", err)
+	}
+	defer rows.Close()
+
+	var customers []models.Customer
+	for rows.Next() {
+		var c models.Customer
+		if err := rows.Scan(&c.ID, &c.FullName, &c.Address, &c.Phone); err != nil {
+			return nil, fmt.Errorf("error scanning customer: %w", err)
+		}
+		customers = append(customers, c)
+	}
+	return &customers, rows.Err()
+}
+
+func (s *customerStore) GetCustomerByID(ctx context.Context, id int) (*models.Customer, error) {
+	query := `
+		SELECT id, full_name, address, phone
+		FROM customers
+		WHERE id = $1`
+
+	var c models.Customer
+	err := s.db.QueryRow(ctx, query, id).Scan(&c.ID, &c.FullName, &c.Address, &c.Phone)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) || errors.Is(err, sql.ErrNoRows) {
+			return nil, fmt.Errorf("client not found")
+		}
+		return nil, fmt.Errorf("error getting customer: %w", err)
+	}
+	return &c, nil
+}
+
+func (s *customerStore) CreateCustomer(ctx context.Context, c models.Customer) (*int, error) {
+	query := `
+		INSERT INTO customers (full_name, address, phone)
+		VALUES ($1, $2, $3)
+		RETURNING id`
+
+	var id int
+	err := s.db.QueryRow(ctx, query, c.FullName, c.Address, c.Phone).Scan(&id)
+	if err != nil {
+		return nil, fmt.Errorf("error creating customer: %w", err)
+	}
+	return &id, nil
+}
+
+func (s *customerStore) UpdateCustomer(ctx context.Context, c models.Customer) error {
+	query := `
+		UPDATE customers
+		SET full_name = $1, address = $2, phone = $3
+		WHERE id = $4`
+
+	res, err := s.db.Exec(ctx, query, c.FullName, c.Address, c.Phone, c.ID)
+	if err != nil {
+		return fmt.Errorf("error updating customer: %w", err)
+	}
+	if res.RowsAffected() == 0 {
+		return fmt.Errorf("client not found")
+	}
+	return nil
+}

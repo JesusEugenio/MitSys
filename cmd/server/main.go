@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/JesusEugenio/MitSys/internal/auth"
 	"github.com/JesusEugenio/MitSys/internal/config"
 	"github.com/JesusEugenio/MitSys/internal/db"
 	"github.com/JesusEugenio/MitSys/internal/handlers"
@@ -33,7 +34,6 @@ func main() {
 }
 
 func run(ctx context.Context) error {
-
 	cfg, err := config.Load()
 	if err != nil {
 		return fmt.Errorf("failed to loading configuration: %w", err)
@@ -63,11 +63,31 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("error loading tmpls: %w", err)
 	}
 
+	auth.InitStore(cfg.SessionKey)
+	session := auth.SessionStore
+
 	InventoryStore := store.NewInventory(pool)
 	InventoryService := service.NewInventoryService(InventoryStore)
 	InventoryHandler := handlers.NewInventoryHandler(InventoryService, tmplCache)
 
-	routerServer := router.NewServer(InventoryHandler)
+	UsersStore := store.NewUserStore(pool)
+
+	AuthService := service.NewAuthService(UsersStore)
+	AuthHandler := handlers.NewAuthHandler(AuthService, session, tmplCache)
+
+	SaleStore := store.NewSaleStore(pool)
+	SaleService := service.NewSaleService(SaleStore)
+	SaleHandler := handlers.NewSaleHandler(SaleService, tmplCache)
+
+	CustomerStore := store.NewCustomerStore(pool)
+	CustomerService := service.NewCustomerService(CustomerStore)
+	CustomerHandler := handlers.NewCustomerHandler(CustomerService, tmplCache)
+
+	DeliveryOrderStore := store.NewDeliveryOrder(pool)
+	DeliveryOrderService := service.NewDeliveryOrderService(DeliveryOrderStore)
+	DeliveryOrderHandler := handlers.NewDeliveryOrderHandler(DeliveryOrderService, tmplCache)
+
+	routerServer := router.NewServer(InventoryHandler, SaleHandler, CustomerHandler, DeliveryOrderHandler, AuthHandler)
 	r := routerServer.Setup()
 
 	address := ":" + cfg.Port

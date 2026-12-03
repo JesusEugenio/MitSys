@@ -60,7 +60,7 @@ func (m *mockInventoryService) DeleteProduct(ctx context.Context, id int) (bool,
 	return true, m.err
 }
 
-func newTestCache() tmpls.Cache {
+func newTestCacheInventory() tmpls.Cache {
 	stub := template.Must(template.New("stub").Parse(
 		"{{define \"base.html\"}}ok{{end}}{{define \"content\"}}ok{{end}}",
 	))
@@ -73,14 +73,14 @@ func newTestCache() tmpls.Cache {
 	}
 }
 
-func getID(r *http.Request, id string) *http.Request {
+func getIDInventory(r *http.Request, id string) *http.Request {
 	rctx := chi.NewRouteContext()
 	rctx.URLParams.Add("id", id)
 	return r.WithContext(context.WithValue(r.Context(), chi.RouteCtxKey, rctx))
 }
 
 func TestCatalogInventoryHandler(t *testing.T) {
-	h := NewInventoryHandler(&mockInventoryService{}, newTestCache())
+	h := NewInventoryHandler(&mockInventoryService{}, newTestCacheInventory())
 	rec := httptest.NewRecorder()
 
 	h.GetCatalog(rec, httptest.NewRequest(http.MethodGet, "/", nil))
@@ -88,7 +88,7 @@ func TestCatalogInventoryHandler(t *testing.T) {
 		t.Fatalf("GetCatalog status = % d, want 200", rec.Code)
 	}
 
-	hErr := NewInventoryHandler(&mockInventoryService{err: fmt.Errorf("db error")}, newTestCache())
+	hErr := NewInventoryHandler(&mockInventoryService{err: fmt.Errorf("db error")}, newTestCacheInventory())
 	rec = httptest.NewRecorder()
 	hErr.GetCatalog(rec, httptest.NewRequest(http.MethodGet, "/inventory/", nil))
 	if rec.Code != http.StatusInternalServerError {
@@ -97,7 +97,7 @@ func TestCatalogInventoryHandler(t *testing.T) {
 }
 
 func TestGetCatalogWithSearch(t *testing.T) {
-	h := NewInventoryHandler(&mockInventoryService{}, newTestCache())
+	h := NewInventoryHandler(&mockInventoryService{}, newTestCacheInventory())
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/?search=%20Ternera%20", nil)
 
@@ -106,7 +106,7 @@ func TestGetCatalogWithSearch(t *testing.T) {
 		t.Fatalf("GetCatalog with search status = %d, want 200", rec.Code)
 	}
 
-	hErr := NewInventoryHandler(&mockInventoryService{err: fmt.Errorf("db error")}, newTestCache())
+	hErr := NewInventoryHandler(&mockInventoryService{err: fmt.Errorf("db error")}, newTestCacheInventory())
 	rec = httptest.NewRecorder()
 	reqErr := httptest.NewRequest(http.MethodGet, "/?search=%20Ternera%20", nil)
 
@@ -117,23 +117,23 @@ func TestGetCatalogWithSearch(t *testing.T) {
 }
 
 func TestViewProduct(t *testing.T) {
-	h := NewInventoryHandler(&mockInventoryService{}, newTestCache())
+	h := NewInventoryHandler(&mockInventoryService{}, newTestCacheInventory())
 	rec := httptest.NewRecorder()
 
-	h.ViewProduct(rec, getID(httptest.NewRequest(http.MethodGet, "/inventory/100", nil), "100"))
+	h.ViewProduct(rec, getIDInventory(httptest.NewRequest(http.MethodGet, "/inventory/100", nil), "100"))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("ViewProduct status = %d, want 200", rec.Code)
 	}
 
 	rec = httptest.NewRecorder()
-	h.ViewProduct(rec, getID(httptest.NewRequest(http.MethodGet, "/inventory/abc", nil), "abc"))
+	h.ViewProduct(rec, getIDInventory(httptest.NewRequest(http.MethodGet, "/inventory/abc", nil), "abc"))
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("ViewProduct status = %d, want 400", rec.Code)
 	}
 }
 
 func TestCreateProductHandler(t *testing.T) {
-	h := NewInventoryHandler(&mockInventoryService{}, newTestCache())
+	h := NewInventoryHandler(&mockInventoryService{}, newTestCacheInventory())
 
 	form := url.Values{"cut_name": {"Ternera"}, "price_per_kilo": {"190.00"}, "available_stock": {"98"}, "is_active": {"true"}}
 	req := httptest.NewRequest(http.MethodPost, "/inventory/new", strings.NewReader(form.Encode()))
@@ -154,38 +154,38 @@ func TestCreateProductHandler(t *testing.T) {
 }
 
 func TestUpdateProductHandler(t *testing.T) {
-	h := NewInventoryHandler(&mockInventoryService{}, newTestCache())
+	h := NewInventoryHandler(&mockInventoryService{}, newTestCacheInventory())
 
 	form := url.Values{"cut_name": {"Ternera"}, "price_per_kilo": {"190.00"}, "available_stock": {"98"}, "is_active": {"true"}}
 	putReq := httptest.NewRequest(http.MethodPut, "/inventory/update/100", strings.NewReader(form.Encode()))
 	putReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
-	h.UpdateProduct(rec, getID(putReq, "100"))
+	h.UpdateProduct(rec, getIDInventory(putReq, "100"))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("UpdateProduct status = %d, want 200", rec.Code)
 	}
 
 	rec = httptest.NewRecorder()
-	h.UpdateProduct(rec, getID(httptest.NewRequest(http.MethodPut, "/inventory/update/abc", nil), "abc"))
+	h.UpdateProduct(rec, getIDInventory(httptest.NewRequest(http.MethodPut, "/inventory/update/abc", nil), "abc"))
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("UpdateProduct invalid ID status = %d, want 400", rec.Code)
 	}
 }
 
 func TestDeleteProductHandler(t *testing.T) {
-	h := NewInventoryHandler(&mockInventoryService{}, newTestCache())
+	h := NewInventoryHandler(&mockInventoryService{}, newTestCacheInventory())
 
 	form := url.Values{"cut_name": {"Ternera"}, "price_per_kilo": {"190.00"}, "available_stock": {"98"}, "is_active": {"true"}}
 	putReq := httptest.NewRequest(http.MethodPost, "/inventory/delete/100", strings.NewReader(form.Encode()))
 	putReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
-	h.DeleteProduct(rec, getID(putReq, "100"))
+	h.DeleteProduct(rec, getIDInventory(putReq, "100"))
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("DeleteProduct status = %d, want 303", rec.Code)
 	}
 
 	rec = httptest.NewRecorder()
-	h.DeleteProduct(rec, getID(httptest.NewRequest(http.MethodPut, "/inventory/delete/abc", nil), "abc"))
+	h.DeleteProduct(rec, getIDInventory(httptest.NewRequest(http.MethodPut, "/inventory/delete/abc", nil), "abc"))
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("DeleteProduct invalid ID status = %d, want 400", rec.Code)
 	}

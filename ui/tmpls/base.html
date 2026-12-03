@@ -1,3 +1,4 @@
+<!DOCTYPE html>
 <html lang="es">
 <head>
 	<meta charset="UTF-8">
@@ -6,8 +7,17 @@
 	<title>MitSys</title>
 </head>
 <body>
+    <nav>
+        <form hx-post="/logout">
+            <div>
+                <button type="submit">
+                    logout
+                </button>
+            </div>
+        </form>
+    </nav>
 
-    <main>{{ template "content" . }}</main>
+    <main id="content">{{ template "content" . }}</main>
 
 </body>
 </html>
