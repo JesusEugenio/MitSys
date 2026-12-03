@@ -12,9 +12,9 @@ import (
 var ErrSaleNotFound = errors.New("sale not found")
 
 type SaleStore interface {
-	CreateSale(ctx context.Context, sale models.Sale) (int, error)
+	CreateSale(ctx context.Context, sale models.Sale) (*int, error)
 	GetSaleByID(ctx context.Context, id int) (*models.Sale, error)
-	ListSales(ctx context.Context, status string, date string) ([]*models.Sale, error)
+	ListSales(ctx context.Context, status string, date string) (*[]models.Sale, error)
 	UpdateSale(ctx context.Context, sale models.Sale) error
 	CancelSale(ctx context.Context, id int) error
 }
@@ -29,7 +29,7 @@ func NewSaleStore(db DBTX) SaleStore {
 	}
 }
 
-func (s *saleStore) CreateSale(ctx context.Context, sale models.Sale) (int, error) {
+func (s *saleStore) CreateSale(ctx context.Context, sale models.Sale) (*int, error) {
 	var id int
 	var userID any
 	var customerID any
@@ -45,10 +45,10 @@ func (s *saleStore) CreateSale(ctx context.Context, sale models.Sale) (int, erro
 
 	err := s.db.QueryRow(ctx, query, sale.TotalAmount, sale.Status, sale.SaleType, userID, customerID).Scan(&id)
 	if err != nil {
-		return -1, fmt.Errorf("error creating a new sale: %w", err)
+		return nil, fmt.Errorf("error creating a new sale: %w", err)
 	}
 
-	return id, nil
+	return &id, nil
 }
 
 func (s *saleStore) GetSaleByID(ctx context.Context, id int) (*models.Sale, error) {
@@ -74,7 +74,7 @@ func (s *saleStore) GetSaleByID(ctx context.Context, id int) (*models.Sale, erro
 	return &sale, nil
 }
 
-func (s *saleStore) ListSales(ctx context.Context, status string, date string) ([]*models.Sale, error) {
+func (s *saleStore) ListSales(ctx context.Context, status string, date string) (*[]models.Sale, error) {
 	query := `SELECT id, total_amount, created_at, status, sale_type, COALESCE(user_id, 0), COALESCE(customer_id, 0) FROM sale_transactions WHERE 1=1`
 	var args []any
 	argIndex := 1
@@ -99,7 +99,7 @@ func (s *saleStore) ListSales(ctx context.Context, status string, date string) (
 	}
 	defer rows.Close()
 
-	var sales []*models.Sale
+	var sales []models.Sale
 	for rows.Next() {
 		var sale models.Sale
 		err := rows.Scan(
@@ -114,14 +114,14 @@ func (s *saleStore) ListSales(ctx context.Context, status string, date string) (
 		if err != nil {
 			return nil, fmt.Errorf("error scanning sale row: %w", err)
 		}
-		sales = append(sales, &sale)
+		sales = append(sales, sale)
 	}
 
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("error iterating sale rows: %w", err)
 	}
 
-	return sales, nil
+	return &sales, nil
 }
 
 func (s *saleStore) UpdateSale(ctx context.Context, sale models.Sale) error {
