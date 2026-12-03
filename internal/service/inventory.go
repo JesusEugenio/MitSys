@@ -6,12 +6,12 @@ import (
 
 	"github.com/JesusEugenio/MitSys/internal/models"
 	"github.com/JesusEugenio/MitSys/internal/store"
-	"github.com/shopspring/decimal"
+	//"github.com/shopspring/decimal"
 )
 
 type InventoryService interface {
 	CreateProduct(ctx context.Context, p models.Product) (int, error)
-	UpdateProductPrice(ctx context.Context, id int, newPrice decimal.Decimal) error
+	//UpdateProductPrice(ctx context.Context, id int, newPrice decimal.Decimal) error
 	SearchProducts(ctx context.Context, search string) ([]models.Product, error)
 	ViewProduct(ctx context.Context, id int) (*models.Product, error)
 	UpdateProduct(ctx context.Context, id int, p models.Product) error
@@ -40,7 +40,7 @@ func (s inventoryService) CreateProduct(ctx context.Context, p models.Product) (
 	return id, nil
 }
 
-func (s inventoryService) UpdateProductPrice(ctx context.Context, id int, newPrice decimal.Decimal) error {
+/*func (s inventoryService) UpdateProductPrice(ctx context.Context, id int, newPrice decimal.Decimal) error {
 
 	err := s.InventoryStore.UpdateProductPrice(ctx, id, newPrice)
 	if err != nil {
@@ -48,7 +48,7 @@ func (s inventoryService) UpdateProductPrice(ctx context.Context, id int, newPri
 	}
 
 	return nil
-}
+}*/
 
 func (s inventoryService) SearchProducts(ctx context.Context, search string) ([]models.Product, error) {
 	products, err := s.InventoryStore.SearchProducts(ctx, search)

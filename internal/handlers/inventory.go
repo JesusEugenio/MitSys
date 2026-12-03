@@ -92,7 +92,7 @@ func (h *InventoryHandler) CreateProductForm(w http.ResponseWriter, r *http.Requ
 	h.Tmpl.Render(w, r, "inventory/newProduct.html", nil)
 }
 
-func (h *InventoryHandler) UpdateProductPrice(w http.ResponseWriter, r *http.Request) {
+/*func (h *InventoryHandler) UpdateProductPrice(w http.ResponseWriter, r *http.Request) {
 	err := r.ParseForm()
 	if err != nil {
 		http.Error(w, "error leyendo formulario", http.StatusBadRequest)
@@ -130,11 +130,11 @@ func (h *InventoryHandler) UpdateProductPrice(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-}
+}*/
 
-func (h *InventoryHandler) UpdateProductPriceForm(w http.ResponseWriter, r *http.Request) {
+/*func (h *InventoryHandler) UpdateProductPriceForm(w http.ResponseWriter, r *http.Request) {
 	h.Tmpl.Render(w, r, "inventory/updatePrice.html", nil)
-}
+}*/
 
 func (h *InventoryHandler) GetCatalog(w http.ResponseWriter, r *http.Request) {
 	search := strings.TrimSpace(r.URL.Query().Get("search"))
