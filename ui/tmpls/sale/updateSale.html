@@ -1,0 +1,34 @@
+{{ define "content" }}
+
+<h2>Actualizar Venta #{{ .ID }}</h2>
+
+<form hx-put="/sale/update/{{ .ID }}">
+    <label for="total_amount">Monto total ($):</label>
+    <input type="number" id="total_amount" name="total_amount" step="0.01" min="0.01" value="{{ .TotalAmount }}" required>
+
+    <label for="sale_type">Tipo de venta:</label>
+    <select id="sale_type" name="sale_type" required>
+        <option value="in_store" {{ if eq .SaleType "in_store" }}selected{{ end }}>Mostrador (in_store)</option>
+        <option value="delivery" {{ if eq .SaleType "delivery" }}selected{{ end }}>Domicilio (delivery)</option>
+    </select>
+
+    <label for="status">Estatus:</label>
+    <select id="status" name="status" required>
+        <option value="paid" {{ if eq .Status "paid" }}selected{{ end }}>Pagada (paid)</option>
+        <option value="pending" {{ if eq .Status "pending" }}selected{{ end }}>Pendiente (pending)</option>
+        <option value="cancelled" {{ if eq .Status "cancelled" }}selected{{ end }}>Cancelada (cancelled)</option>
+    </select>
+
+    <label for="user_id">ID Usuario (opcional):</label>
+    <input type="number" id="user_id" name="user_id" min="1" value="{{ if .User.ID }}{{ .User.ID }}{{ end }}">
+
+    <label for="customer_id">ID Cliente (opcional):</label>
+    <input type="number" id="customer_id" name="customer_id" min="1" value="{{ if .Customer.ID }}{{ .Customer.ID }}{{ end }}">
+
+    <button type="submit">Actualizar Venta</button>
+</form>
+
+<br>
+<a href="/sale/">Volver al historial</a>
+
+{{ end }}
