@@ -2,6 +2,8 @@ package store
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"strconv"
 
@@ -11,9 +13,14 @@ import (
 
 type InvetoryStore interface {
 	CreateProduct(ctx context.Context, p models.Product) (int, error)
-	UpdateProductPrice(ctx context.Context, id int, newPrice decimal.Decimal) error
+	//UpdateProductPrice(ctx context.Context, id int, newPrice decimal.Decimal) error
 	SearchProducts(ctx context.Context, search string) ([]models.Product, error)
+	ViewProduct(ctx context.Context, id int) (*models.Product, error)
+	UpdateProduct(ctx context.Context, id int, p models.Product) error
+	DeleteProduct(ctx context.Context, id int) (bool, error)
 }
+
+var ErrProductNotFound = errors.New("product not found")
 
 type inventoryStore struct {
 	db DBTX
@@ -90,4 +97,57 @@ func (s *inventoryStore) SearchProducts(ctx context.Context, search string) ([]m
 	}
 
 	return products, nil
+}
+
+func (s *inventoryStore) ViewProduct(ctx context.Context, id int) (*models.Product, error) {
+	query := `SELECT id, cut_name, price_per_kilo, available_stock, is_active FROM products WHERE  id = $1 AND is_active = TRUE`
+
+	var p models.Product
+	err := s.db.QueryRow(ctx, query, id).Scan(
+		&p.ID,
+		&p.CutName,
+		&p.PricePerKilo,
+		&p.AvailableStock,
+		&p.IsActive,
+	)
+
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrProductNotFound
+		}
+		return nil, fmt.Errorf("error searching for the product: %w", err)
+	}
+
+	return &p, nil
+}
+
+func (s *inventoryStore) UpdateProduct(ctx context.Context, id int, p models.Product) error {
+	query := `UPDATE products SET cut_name = $1, price_per_kilo = $2, available_stock = $3 WHERE id = $4 AND is_active = TRUE`
+
+	result, err := s.db.Exec(ctx, query, p.CutName, p.PricePerKilo, p.AvailableStock, id)
+
+	if err != nil {
+		return fmt.Errorf("error updating product: %w", err)
+	}
+
+	if result.RowsAffected() == 0 {
+		return ErrProductNotFound
+	}
+
+	return nil
+}
+
+func (s *inventoryStore) DeleteProduct(ctx context.Context, id int) (bool, error) {
+	query := `UPDATE products SET is_active = FALSE WHERE id = $1 AND is_active = TRUE`
+
+	result, err := s.db.Exec(ctx, query, id)
+	if err != nil {
+		return false, fmt.Errorf("error deleting product: %w", err)
+	}
+
+	if result.RowsAffected() == 0 {
+		return false, ErrProductNotFound
+	}
+
+	return true, nil
 }

@@ -67,7 +67,7 @@ func run(ctx context.Context) error {
 	session := auth.SessionStore
 
 	InventoryStore := store.NewInventory(pool)
-	InventoryService := service.NewInvetoryService(InventoryStore)
+	InventoryService := service.NewInventoryService(InventoryStore)
 	InventoryHandler := handlers.NewInventoryHandler(InventoryService, tmplCache)
 
 	UsersStore := store.NewUserStore(pool)

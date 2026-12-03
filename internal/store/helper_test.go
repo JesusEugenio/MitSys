@@ -10,6 +10,15 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+func seedProduct(t *testing.T, tx pgx.Tx, id int, CutName string, PricePerKilo decimal.Decimal, AvailableStock decimal.Decimal, IsActive bool) {
+	t.Helper()
+	query := `INSERT INTO products (id, cut_name, price_per_kilo, available_stock, is_active) VALUES ($1, $2, $3, $4, $5)`
+	_, err := tx.Exec(context.Background(), query, id, CutName, PricePerKilo, AvailableStock, IsActive)
+	if err != nil {
+		t.Fatalf("error creating seed product: %v", err)
+	}
+}
+
 func seedUser(t *testing.T, tx pgx.Tx, email string, fullname string) {
 	t.Helper()
 	query := `INSERT INTO users (email, full_name, password) VALUES ($1,$2,$3)`
