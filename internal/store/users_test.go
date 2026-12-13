@@ -27,7 +27,7 @@ func TestGetUserByEmail(t *testing.T) {
 			name:        "error | user not found",
 			setup:       func(t *testing.T, tx pgx.Tx, email string, fullname string) {},
 			email:       "missing@gmail.com",
-			wantedError: pgx.ErrNoRows,
+			wantedError: ErrNotFound,
 		},
 	}
 
