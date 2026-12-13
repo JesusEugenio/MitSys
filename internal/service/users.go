@@ -7,6 +7,7 @@ import (
 
 	"github.com/JesusEugenio/MitSys/internal/models"
 	"github.com/JesusEugenio/MitSys/internal/store"
+	"golang.org/x/crypto/bcrypt"
 )
 
 type UsersService interface {
@@ -47,7 +48,17 @@ func (s *usersService) SearchAllUsers(ctx context.Context) ([]models.User, error
 }
 
 func (s *usersService) CreateUser(ctx context.Context, user models.User) error {
-	err := s.UsersStore.CreateUser(ctx, user)
+	byteHash, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
+	if err != nil {
+		if errors.Is(err, bcrypt.ErrPasswordTooLong) {
+			return fmt.Errorf("%w : password exceeds 72 bytes", ErrInvalidCredentials)
+		}
+		return fmt.Errorf("usersService.CreateUser hashing password: %w", err)
+	}
+
+	user.Password = string(byteHash)
+
+	err = s.UsersStore.CreateUser(ctx, user)
 	if err != nil {
 		return fmt.Errorf("usersService.CreateUser : %w", err)
 	}
