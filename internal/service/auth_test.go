@@ -12,10 +12,35 @@ import (
 
 type mockUserStore struct {
 	getUserByEmailFn func(ctx context.Context, email string) (*models.User, error)
+	getUserByIDFn    func(ctx context.Context, id int) (*models.User, error)
+	GetAllUsersFn    func(ctx context.Context) ([]models.User, error)
+	CreateUserFn     func(ctx context.Context, user models.User) error
+	UpdateUserFn     func(ctx context.Context, user models.User) error
+	DeleteUserFn     func(ctx context.Context, id int) error
 }
 
 func (m *mockUserStore) GetUserByEmail(ctx context.Context, email string) (*models.User, error) {
 	return m.getUserByEmailFn(ctx, email)
+}
+
+func (m *mockUserStore) GetUserByID(ctx context.Context, id int) (*models.User, error) {
+	return m.getUserByIDFn(ctx, id)
+}
+
+func (m *mockUserStore) GetAllUsers(ctx context.Context) ([]models.User, error) {
+	return m.GetAllUsersFn(ctx)
+}
+
+func (m *mockUserStore) CreateUser(ctx context.Context, user models.User) error {
+	return m.CreateUserFn(ctx, user)
+}
+
+func (m *mockUserStore) UpdateUser(ctx context.Context, user models.User) error {
+	return m.UpdateUserFn(ctx, user)
+}
+
+func (m *mockUserStore) DeleteUser(ctx context.Context, id int) error {
+	return m.DeleteUserFn(ctx, id)
 }
 
 func TestAuthenticate(t *testing.T) {
