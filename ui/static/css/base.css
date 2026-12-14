@@ -1,3 +1,116 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: "Inter", sans-serif;
+    font-weight: 500;
+    font-optical-sizing: auto;
+    font-style: normal;
+}
+
+
 body {
-    background-color: palegoldenrod;
+    background: #e5e7eb;
+    }
+
+main {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background: #f2fdff;
+    margin: 8px;
+    border-radius: 10px;
+}
+
+.form-card {
+    width: 600px;
+    padding: 30px 40px;
+    background: #f2fff2;
+    border: 2px solid #050808;
+    border-radius: 10px;
+}
+
+.form-card-header {
+    margin-bottom: 1.5rem;
+}
+
+.form-card-header h2 {
+    margin: 0 0 20px;
+    color: black;
+    font-size: 30px;
+}
+
+.form-card-header p {
+    margin: 0;
+    color: black;
+    font-size: 15px;
+}
+
+.form-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.form-card-body-group {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.form-card-body-group label {
+    font-size: 20px;
+    color: black;
+}
+
+.form-card-body-group input {
+    background: #fffaf2;
+    width: 100%;
+    height: 100%;
+    padding: 15px 20px;
+    font-size: 19px;
+    border: 2px solid #999999;
+    border-radius: 9px;
+}
+
+.form-card-body-group input:focus {
+    outline: none;
+    border-color: #212121;
+}
+
+.form-card-body-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+}
+
+.btn {
+    padding: 15px 20px;
+    font-size: 20px;
+    border-radius: 9px;
+    cursor: pointer;
+    text-decoration: none;
+    border: none;
+    transition: background-color 0.15s ease;
+}
+
+.btn-primary {
+    background-color: #5df081;
+    color: black;
+}
+
+.btn-primary:hover {
+    background-color: #1ee34f;
+}
+
+.btn-secondary {
+    background-color: #5dabf0;
+    color: var(--text-main);
+}
+
+.btn-secondary:hover {
+    background-color: #1e7de3;
 }

@@ -34,6 +34,9 @@ func main() {
 }
 
 func run(ctx context.Context) error {
+	logger := config.SetupLogger()
+	slog.SetDefault(logger)
+
 	cfg, err := config.Load()
 	if err != nil {
 		return fmt.Errorf("failed to loading configuration: %w", err)
@@ -71,6 +74,8 @@ func run(ctx context.Context) error {
 	InventoryHandler := handlers.NewInventoryHandler(InventoryService, tmplCache)
 
 	UsersStore := store.NewUserStore(pool)
+	UsersService := service.NewUsersService(UsersStore)
+	UsersHandler := handlers.NewUsersHandler(UsersService, tmplCache, logger)
 
 	AuthService := service.NewAuthService(UsersStore)
 	AuthHandler := handlers.NewAuthHandler(AuthService, session, tmplCache)
@@ -87,7 +92,7 @@ func run(ctx context.Context) error {
 	DeliveryOrderService := service.NewDeliveryOrderService(DeliveryOrderStore)
 	DeliveryOrderHandler := handlers.NewDeliveryOrderHandler(DeliveryOrderService, tmplCache)
 
-	routerServer := router.NewServer(InventoryHandler, SaleHandler, CustomerHandler, DeliveryOrderHandler, AuthHandler)
+	routerServer := router.NewServer(InventoryHandler, SaleHandler, CustomerHandler, DeliveryOrderHandler, UsersHandler, AuthHandler)
 	r := routerServer.Setup()
 
 	address := ":" + cfg.Port
