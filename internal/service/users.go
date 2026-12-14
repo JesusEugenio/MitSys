@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/mail"
+	"unicode/utf8"
 
 	"github.com/JesusEugenio/MitSys/internal/models"
 	"github.com/JesusEugenio/MitSys/internal/store"
@@ -24,6 +26,14 @@ type usersService struct {
 
 func NewUsersService(store store.UsersStore) UsersService {
 	return &usersService{UsersStore: store}
+}
+
+func isValidEmail(email string) bool {
+	addr, err := mail.ParseAddress(email)
+	if err != nil {
+		return false
+	}
+	return addr.Address == email
 }
 
 func (s *usersService) SearchUserByID(ctx context.Context, id int) (*models.User, error) {
@@ -48,10 +58,19 @@ func (s *usersService) SearchAllUsers(ctx context.Context) ([]models.User, error
 }
 
 func (s *usersService) CreateUser(ctx context.Context, user models.User) error {
+	switch {
+	case utf8.RuneCountInString(user.Password) < 8:
+		return ErrPasswordTooShort
+	case len(user.Password) > 72:
+		return ErrPasswordTooLong
+	case !isValidEmail(user.Email):
+		return ErrInvalidEmail
+	}
+
 	byteHash, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
 	if err != nil {
 		if errors.Is(err, bcrypt.ErrPasswordTooLong) {
-			return fmt.Errorf("%w : password exceeds 72 bytes", ErrInvalidCredentials)
+			return fmt.Errorf("%w : password exceeds 72 bytes", ErrPasswordTooLong)
 		}
 		return fmt.Errorf("usersService.CreateUser hashing password: %w", err)
 	}
