@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/JesusEugenio/MitSys/internal/auth"
 	"github.com/JesusEugenio/MitSys/internal/models"
 	"github.com/JesusEugenio/MitSys/internal/service"
 	"github.com/JesusEugenio/MitSys/internal/tmpls"
@@ -16,12 +17,19 @@ import (
 )
 
 type SaleHandler struct {
-	Service service.SaleService
-	Tmpl    tmpls.Cache
+	Service          service.SaleService
+	InventoryService service.InventoryService
+	CustomerService  service.CustomerService
+	Tmpl             tmpls.Cache
 }
 
-func NewSaleHandler(s service.SaleService, t tmpls.Cache) *SaleHandler {
-	return &SaleHandler{Service: s, Tmpl: t}
+func NewSaleHandler(s service.SaleService, inv service.InventoryService, cust service.CustomerService, t tmpls.Cache) *SaleHandler {
+	return &SaleHandler{
+		Service:          s,
+		InventoryService: inv,
+		CustomerService:  cust,
+		Tmpl:             t,
+	}
 }
 
 // GET /sale/
@@ -82,7 +90,35 @@ func (h *SaleHandler) GetSaleByID(w http.ResponseWriter, r *http.Request) {
 
 // GET /sale/new
 func (h *SaleHandler) CreateSaleForm(w http.ResponseWriter, r *http.Request) {
-	h.Tmpl.Render(w, r, "sale/newSale.html", nil)
+	products, err := h.InventoryService.SearchProducts(r.Context(), "")
+	if err != nil {
+		slog.Error("error loading products for sale form", "error", err)
+		http.Error(w, "error al cargar los productos", http.StatusInternalServerError)
+		return
+	}
+
+	customers, err := h.CustomerService.ListCustomers(r.Context(), "")
+	if err != nil {
+		slog.Error("error loading customers for sale form", "error", err)
+		http.Error(w, "error al cargar los clientes", http.StatusInternalServerError)
+		return
+	}
+
+	defaultSaleType := strings.TrimSpace(r.URL.Query().Get("sale_type"))
+
+	data := struct {
+		Products        []models.Product
+		Customers       []models.Customer
+		DefaultSaleType string
+	}{
+		Products:        products,
+		DefaultSaleType: defaultSaleType,
+	}
+	if customers != nil {
+		data.Customers = *customers
+	}
+
+	h.Tmpl.Render(w, r, "sale/newSale.html", data)
 }
 
 // POST /sale/new
@@ -93,28 +129,9 @@ func (h *SaleHandler) CreateSale(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	totalStr := strings.TrimSpace(r.Form.Get("total_amount"))
 	saleType := strings.TrimSpace(r.Form.Get("sale_type"))
 	status := strings.TrimSpace(r.Form.Get("status"))
-	userIDStr := strings.TrimSpace(r.Form.Get("user_id"))
 	customerIDStr := strings.TrimSpace(r.Form.Get("customer_id"))
-
-	if totalStr == "" {
-		http.Error(w, "el monto total es obligatorio", http.StatusBadRequest)
-		return
-	}
-
-	totalAmount, err := decimal.NewFromString(totalStr)
-	if err != nil {
-		slog.Error("error creating totalAmount decimal", "error", err)
-		http.Error(w, "el formato del monto total es incorrecto", http.StatusBadRequest)
-		return
-	}
-
-	if totalAmount.LessThanOrEqual(decimal.Zero) {
-		http.Error(w, "el monto total debe ser mayor que cero", http.StatusBadRequest)
-		return
-	}
 
 	if saleType != "in_store" && saleType != "delivery" {
 		http.Error(w, "el tipo de venta debe ser in_store o delivery", http.StatusBadRequest)
@@ -130,11 +147,11 @@ func (h *SaleHandler) CreateSale(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var userID int
-	if userIDStr != "" {
-		userID, err = strconv.Atoi(userIDStr)
-		if err != nil || userID <= 0 {
-			http.Error(w, "el ID del usuario no es válido", http.StatusBadRequest)
-			return
+	if auth.SessionStore != nil {
+		if session, err := auth.SessionStore.Get(r, "mitsys-session"); err == nil {
+			if id, ok := session.Values[auth.UserIDKey].(int); ok {
+				userID = id
+			}
 		}
 	}
 
@@ -147,16 +164,68 @@ func (h *SaleHandler) CreateSale(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if saleType == "delivery" && customerID <= 0 {
+		http.Error(w, "para ventas a domicilio debes seleccionar un cliente", http.StatusBadRequest)
+		return
+	}
+
+	productIDs := r.Form["product_id"]
+	weights := r.Form["weight_sold"]
+
+	if len(productIDs) == 0 || len(productIDs) != len(weights) {
+		http.Error(w, "debes agregar al menos un producto con su peso", http.StatusBadRequest)
+		return
+	}
+
+	var saleProducts []models.SaleProduct
+	for i := range productIDs {
+		prodIDStr := strings.TrimSpace(productIDs[i])
+		weightStr := strings.TrimSpace(weights[i])
+		if prodIDStr == "" && weightStr == "" {
+			continue
+		}
+
+		prodID, err := strconv.Atoi(prodIDStr)
+		if err != nil || prodID <= 0 {
+			http.Error(w, "el producto seleccionado no es válido", http.StatusBadRequest)
+			return
+		}
+
+		weight, err := decimal.NewFromString(weightStr)
+		if err != nil || weight.LessThanOrEqual(decimal.Zero) {
+			http.Error(w, "el peso del producto debe ser mayor que cero", http.StatusBadRequest)
+			return
+		}
+
+		saleProducts = append(saleProducts, models.SaleProduct{
+			Product:    models.Product{ID: prodID},
+			WeightSold: weight,
+		})
+	}
+
+	if len(saleProducts) == 0 {
+		http.Error(w, "debes agregar al menos un producto", http.StatusBadRequest)
+		return
+	}
+
 	newSale := models.Sale{
-		TotalAmount: totalAmount,
-		Status:      status,
-		SaleType:    saleType,
-		User:        models.User{ID: userID},
-		Customer:    models.Customer{ID: customerID},
+		Status:       status,
+		SaleType:     saleType,
+		User:         models.User{ID: userID},
+		Customer:     models.Customer{ID: customerID},
+		SaleProducts: saleProducts,
 	}
 
 	_, err = h.Service.CreateSale(r.Context(), newSale)
 	if err != nil {
+		if errors.Is(err, service.ErrInsufficientStock) {
+			http.Error(w, "no hay suficiente stock disponible para uno de los productos", http.StatusBadRequest)
+			return
+		}
+		if errors.Is(err, service.ErrProductNotFound) {
+			http.Error(w, "uno de los productos seleccionados no existe o no está activo", http.StatusBadRequest)
+			return
+		}
 		slog.Error("error creating sale", "error", err)
 		http.Error(w, "error al registrar la venta", http.StatusInternalServerError)
 		return
@@ -214,73 +283,23 @@ func (h *SaleHandler) UpdateSale(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	totalStr := strings.TrimSpace(r.Form.Get("total_amount"))
-	saleType := strings.TrimSpace(r.Form.Get("sale_type"))
 	status := strings.TrimSpace(r.Form.Get("status"))
-	userIDStr := strings.TrimSpace(r.Form.Get("user_id"))
-	customerIDStr := strings.TrimSpace(r.Form.Get("customer_id"))
-
-	if totalStr == "" {
-		http.Error(w, "el monto total es obligatorio", http.StatusBadRequest)
+	if status != "pending" && status != "paid" {
+		http.Error(w, "el estatus debe ser pending o paid", http.StatusBadRequest)
 		return
 	}
 
-	totalAmount, err := decimal.NewFromString(totalStr)
-	if err != nil {
-		slog.Error("error creating totalAmount decimal", "error", err)
-		http.Error(w, "el formato del monto total es incorrecto", http.StatusBadRequest)
-		return
-	}
-
-	if totalAmount.LessThanOrEqual(decimal.Zero) {
-		http.Error(w, "el monto total debe ser mayor que cero", http.StatusBadRequest)
-		return
-	}
-
-	if saleType != "in_store" && saleType != "delivery" {
-		http.Error(w, "el tipo de venta debe ser in_store o delivery", http.StatusBadRequest)
-		return
-	}
-
-	if status != "pending" && status != "paid" && status != "cancelled" {
-		http.Error(w, "el estatus debe ser pending, paid o cancelled", http.StatusBadRequest)
-		return
-	}
-
-	var userID int
-	if userIDStr != "" {
-		userID, err = strconv.Atoi(userIDStr)
-		if err != nil || userID <= 0 {
-			http.Error(w, "el ID del usuario no es válido", http.StatusBadRequest)
-			return
-		}
-	}
-
-	var customerID int
-	if customerIDStr != "" {
-		customerID, err = strconv.Atoi(customerIDStr)
-		if err != nil || customerID <= 0 {
-			http.Error(w, "el ID del cliente no es válido", http.StatusBadRequest)
-			return
-		}
-	}
-
-	updatedSale := models.Sale{
-		ID:          id,
-		TotalAmount: totalAmount,
-		Status:      status,
-		SaleType:    saleType,
-		User:        models.User{ID: userID},
-		Customer:    models.Customer{ID: customerID},
-	}
-
-	err = h.Service.UpdateSale(r.Context(), updatedSale)
+	err = h.Service.UpdateSaleStatus(r.Context(), id, status)
 	if err != nil {
 		if errors.Is(err, service.ErrSaleNotFound) {
 			http.Error(w, "venta no encontrada", http.StatusNotFound)
 			return
 		}
-		slog.Error("error updating sale", "id", id, "error", err)
+		if errors.Is(err, service.ErrSaleAlreadyCancelled) {
+			http.Error(w, "no se puede actualizar una venta cancelada", http.StatusBadRequest)
+			return
+		}
+		slog.Error("error updating sale status", "id", id, "error", err)
 		http.Error(w, "error al actualizar la venta", http.StatusInternalServerError)
 		return
 	}
@@ -307,6 +326,10 @@ func (h *SaleHandler) CancelSale(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		if errors.Is(err, service.ErrSaleNotFound) {
 			http.Error(w, "venta no encontrada", http.StatusNotFound)
+			return
+		}
+		if errors.Is(err, service.ErrSaleAlreadyCancelled) {
+			http.Error(w, "la venta ya estaba cancelada", http.StatusBadRequest)
 			return
 		}
 		slog.Error("error cancelling sale", "id", id, "error", err)

@@ -1,34 +1,41 @@
 {{ define "content" }}
+<link rel="stylesheet" href="/static/css/sales.css">
 
-<h2>Actualizar Venta #{{ .ID }}</h2>
+<section class="form-card">
+    <div class="form-card-header">
+        <h2>Actualizar Estatus de Venta #{{ .ID }}</h2>
+    </div>
 
-<form hx-put="/sale/update/{{ .ID }}">
-    <label for="total_amount">Monto total ($):</label>
-    <input type="number" id="total_amount" name="total_amount" step="0.01" min="0.01" value="{{ .TotalAmount }}" required>
+    <form hx-put="/sale/update/{{ .ID }}" class="form-card-body">
+        <div class="form-card-body-group">
+            <label>Total:</label>
+            <div class="detail-value">${{ .TotalAmount }}</div>
+        </div>
 
-    <label for="sale_type">Tipo de venta:</label>
-    <select id="sale_type" name="sale_type" required>
-        <option value="in_store" {{ if eq .SaleType "in_store" }}selected{{ end }}>Mostrador (in_store)</option>
-        <option value="delivery" {{ if eq .SaleType "delivery" }}selected{{ end }}>Domicilio (delivery)</option>
-    </select>
+        <div class="form-card-body-group">
+            <label>Tipo de venta:</label>
+            <div class="detail-value">{{ .SaleType }}</div>
+        </div>
 
-    <label for="status">Estatus:</label>
-    <select id="status" name="status" required>
-        <option value="paid" {{ if eq .Status "paid" }}selected{{ end }}>Pagada (paid)</option>
-        <option value="pending" {{ if eq .Status "pending" }}selected{{ end }}>Pendiente (pending)</option>
-        <option value="cancelled" {{ if eq .Status "cancelled" }}selected{{ end }}>Cancelada (cancelled)</option>
-    </select>
+        <div class="form-card-body-group">
+            <label>Cliente:</label>
+            <div class="detail-value">
+                {{ if .Customer.FullName }}{{ .Customer.FullName }}{{ else }}Mostrador{{ end }}
+            </div>
+        </div>
 
-    <label for="user_id">ID Usuario (opcional):</label>
-    <input type="number" id="user_id" name="user_id" min="1" value="{{ if .User.ID }}{{ .User.ID }}{{ end }}">
+        <div class="form-card-body-group">
+            <label for="status">Estatus:</label>
+            <select id="status" name="status" required>
+                <option value="paid" {{ if eq .Status "paid" }}selected{{ end }}>Pagada (paid)</option>
+                <option value="pending" {{ if eq .Status "pending" }}selected{{ end }}>Pendiente (pending)</option>
+            </select>
+        </div>
 
-    <label for="customer_id">ID Cliente (opcional):</label>
-    <input type="number" id="customer_id" name="customer_id" min="1" value="{{ if .Customer.ID }}{{ .Customer.ID }}{{ end }}">
-
-    <button type="submit">Actualizar Venta</button>
-</form>
-
-<br>
-<a href="/sale/">Volver al historial</a>
-
+        <div class="form-card-body-actions">
+            <a href="/sale/" class="btn btn-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">Actualizar Estatus</button>
+        </div>
+    </form>
+</section>
 {{ end }}

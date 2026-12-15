@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/JesusEugenio/MitSys/internal/models"
@@ -11,7 +12,6 @@ import (
 
 type InventoryService interface {
 	CreateProduct(ctx context.Context, p models.Product) (int, error)
-	//UpdateProductPrice(ctx context.Context, id int, newPrice decimal.Decimal) error
 	SearchProducts(ctx context.Context, search string) ([]models.Product, error)
 	ViewProduct(ctx context.Context, id int) (*models.Product, error)
 	UpdateProduct(ctx context.Context, id int, p models.Product) error
@@ -34,26 +34,16 @@ func (s inventoryService) CreateProduct(ctx context.Context, p models.Product) (
 
 	id, err := s.InventoryStore.CreateProduct(ctx, p)
 	if err != nil {
-		return -1, fmt.Errorf("error creating product in datastore: %w", err)
+		return -1, fmt.Errorf("inventoryService.CreateProduct: %w", err)
 	}
 
 	return id, nil
 }
 
-/*func (s inventoryService) UpdateProductPrice(ctx context.Context, id int, newPrice decimal.Decimal) error {
-
-	err := s.InventoryStore.UpdateProductPrice(ctx, id, newPrice)
-	if err != nil {
-		return fmt.Errorf("error updating price in datastore: %w", err)
-	}
-
-	return nil
-}*/
-
 func (s inventoryService) SearchProducts(ctx context.Context, search string) ([]models.Product, error) {
 	products, err := s.InventoryStore.SearchProducts(ctx, search)
 	if err != nil {
-		return nil, fmt.Errorf("error searching products in datastore: %w", err)
+		return nil, fmt.Errorf("inventoryService.SearchProducts: %w", err)
 	}
 
 	return products, nil
@@ -62,7 +52,10 @@ func (s inventoryService) SearchProducts(ctx context.Context, search string) ([]
 func (s inventoryService) ViewProduct(ctx context.Context, id int) (*models.Product, error) {
 	product, err := s.InventoryStore.ViewProduct(ctx, id)
 	if err != nil {
-		return nil, fmt.Errorf("error searching for the product: %w", err)
+		if errors.Is(err, store.ErrNotFound) {
+			return nil, fmt.Errorf("%w : %w", ErrProductNotFound, err)
+		}
+		return nil, fmt.Errorf("inventoryService.ViewProduct: %w", err)
 	}
 
 	return product, nil
@@ -72,7 +65,10 @@ func (s inventoryService) UpdateProduct(ctx context.Context, id int, p models.Pr
 	err := s.InventoryStore.UpdateProduct(ctx, id, p)
 
 	if err != nil {
-		return fmt.Errorf("error updating product in datastore: %w", err)
+		if errors.Is(err, store.ErrNotFound) {
+			return fmt.Errorf("%w : %w", ErrProductNotFound, err)
+		}
+		return fmt.Errorf("inventoryService.UpdateProduct: %w", err)
 	}
 
 	return nil
@@ -82,7 +78,10 @@ func (s inventoryService) DeleteProduct(ctx context.Context, id int) (bool, erro
 	result, err := s.InventoryStore.DeleteProduct(ctx, id)
 
 	if err != nil {
-		return false, fmt.Errorf("error deleting product in datastore: %w", err)
+		if errors.Is(err, store.ErrNotFound) {
+			return false, fmt.Errorf("%w : %w", ErrProductNotFound, err)
+		}
+		return false, fmt.Errorf("inventoryService.DeleteProduct: %w", err)
 	}
 
 	return result, nil

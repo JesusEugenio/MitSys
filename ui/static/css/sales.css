@@ -1,0 +1,83 @@
+.sale-toolbar {
+    width: 100%;
+    max-width: 1000px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.sale-toolbar-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sale-toolbar label {
+    font-size: 16px;
+    font-weight: 600;
+    color: #15133c;
+}
+
+.sale-toolbar select,
+.sale-toolbar input[type="date"] {
+    width: 100%;
+    min-width: 220px;
+    padding: 12px 16px;
+    font-size: 16px;
+    border: 2px solid #15133c;
+    border-radius: 9px;
+    background: white;
+}
+
+.form-card-body-group select {
+    background: #e6e6e6;
+    width: 100%;
+    padding: 15px 20px;
+    font-size: 19px;
+    border: 2px solid #3a3d42;
+    border-radius: 9px;
+}
+
+.product-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.product-row select {
+    flex: 2;
+}
+
+.product-row input {
+    flex: 1;
+}
+
+.detail-value {
+    background: white;
+    padding: 12px 16px;
+    font-size: 18px;
+    color: black;
+    border: 1px solid #15133c;
+    border-radius: 9px;
+}
+
+.btn-danger {
+    background-color: #b91c1c;
+    color: white;
+}
+
+.btn-danger:hover {
+    background-color: #991b1b;
+}
+
+.data-table td.actions-cell {
+    display: table-cell;
+    text-align: right;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.badge {
+    white-space: nowrap;
+}

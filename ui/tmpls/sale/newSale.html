@@ -1,33 +1,60 @@
 {{ define "content" }}
+<link rel="stylesheet" href="/static/css/sales.css">
 
-<h2>Registrar Nueva Venta</h2>
+<section class="form-card">
+    <div class="form-card-header">
+        <h2>Registrar Nueva Venta</h2>
+    </div>
 
-<form hx-post="/sale/new">
-    <label for="total_amount">Monto total ($):</label>
-    <input type="number" id="total_amount" name="total_amount" step="0.01" min="0.01" required>
+    <form hx-post="/sale/new" class="form-card-body">
+        <div class="form-card-body-group">
+            <label for="sale_type">Tipo de venta:</label>
+            <select id="sale_type" name="sale_type" required>
+                <option value="in_store" {{ if ne .DefaultSaleType "delivery" }}selected{{ end }}>Mostrador (in_store)</option>
+                <option value="delivery" {{ if eq .DefaultSaleType "delivery" }}selected{{ end }}>Domicilio (delivery)</option>
+            </select>
+        </div>
 
-    <label for="sale_type">Tipo de venta:</label>
-    <select id="sale_type" name="sale_type" required>
-        <option value="in_store">Mostrador (in_store)</option>
-        <option value="delivery">Domicilio (delivery)</option>
-    </select>
+        <div class="form-card-body-group">
+            <label for="status">Estatus:</label>
+            <select id="status" name="status" required>
+                <option value="paid">Pagada (paid)</option>
+                <option value="pending">Pendiente (pending)</option>
+            </select>
+        </div>
 
-    <label for="status">Estatus:</label>
-    <select id="status" name="status" required>
-        <option value="paid">Pagada (paid)</option>
-        <option value="pending">Pendiente (pending)</option>
-    </select>
+        <div class="form-card-body-group">
+            <label for="customer_id">Cliente:</label>
+            <select id="customer_id" name="customer_id">
+                <option value="">Mostrador (sin cliente)</option>
+                {{ range .Customers }}
+                <option value="{{ .ID }}">{{ .FullName }} ({{ .Phone }})</option>
+                {{ end }}
+            </select>
+        </div>
 
-    <label for="user_id">ID Usuario (opcional):</label>
-    <input type="number" id="user_id" name="user_id" min="1">
+        <div class="form-card-body-group">
+            <label>Productos:</label>
+            <div id="products-list">
+                <div class="product-row">
+                    <select name="product_id" required>
+                        <option value="">Selecciona un corte</option>
+                        {{ range .Products }}
+                        <option value="{{ .ID }}">{{ .CutName }} - ${{ .PricePerKilo }}/kg (Stock: {{ .AvailableStock }} kg)</option>
+                        {{ end }}
+                    </select>
+                    <input type="number" name="weight_sold" step="any" min="0" placeholder="Peso (kg)" required>
+                </div>
+            </div>
+            <button type="button" class="btn btn-secondary" onclick="addProductRow()">+ Agregar otro producto</button>
+        </div>
 
-    <label for="customer_id">ID Cliente (opcional):</label>
-    <input type="number" id="customer_id" name="customer_id" min="1">
+        <div class="form-card-body-actions">
+            <a href="/sale/" class="btn btn-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">Guardar Venta</button>
+        </div>
+    </form>
+</section>
 
-    <button type="submit">Guardar Venta</button>
-</form>
-
-<br>
-<a href="/sale/">Volver al historial</a>
-
+<script src="/static/js/sales.js"></script>
 {{ end }}

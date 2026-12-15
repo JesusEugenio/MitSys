@@ -1,48 +1,53 @@
 {{ define "content" }}
+<link rel="stylesheet" href="/static/css/deliveries.css">
 
-<h2>Editar Pedido #{{ .ID }}</h2>
-
-<form hx-put="/delivery/update/{{ .ID }}">
-    <div>
-        <p><strong>ID Venta:</strong> {{ .Sale.ID }}</p>
-        <p><strong>Cliente:</strong> {{ .Sale.Customer.FullName }}</p>
-        <p><strong>Dirección:</strong> {{ .Sale.Customer.Address }}</p>
+<section class="form-card">
+    <div class="form-card-header">
+        <h2>Editar Pedido #{{ .Order.ID }}</h2>
     </div>
 
-    <br>
+    <form hx-put="/delivery/update/{{ .Order.ID }}" class="form-card-body">
+        <div class="form-card-body-group">
+            <label>Venta:</label>
+            <div class="detail-value">#{{ .Order.Sale.ID }}</div>
+        </div>
 
-    <div>
-        <label for="user_id">ID del Repartidor (Opcional):</label><br>
-        <input type="number"
-               id="user_id"
-               name="user_id"
-               value="{{ if .User }}{{ .User.ID }}{{ end }}"
-               min="1">
-    </div>
+        <div class="form-card-body-group">
+            <label>Cliente:</label>
+            <div class="detail-value">{{ .Order.Sale.Customer.FullName }}</div>
+        </div>
 
-    <br>
+        <div class="form-card-body-group">
+            <label>Dirección:</label>
+            <div class="detail-value">{{ .Order.Sale.Customer.Address }}</div>
+        </div>
 
-    <div>
-        <label for="delivery_status">Estado de Entrega:</label><br>
-        <select id="delivery_status" name="delivery_status" required>
-            <option value="pending" {{ if eq .DeliveryStatus "pending" }}selected{{ end }}>Pendiente (pending)</option>
-            <option value="in_transit" {{ if eq .DeliveryStatus "in_transit" }}selected{{ end }}>En camino (in_transit)</option>
-            <option value="delivered" {{ if eq .DeliveryStatus "delivered" }}selected{{ end }}>Entregado (delivered)</option>
-            <option value="cancelled" {{ if eq .DeliveryStatus "cancelled" }}selected{{ end }}>Cancelado (cancelled)</option>
-        </select>
-    </div>
+        <div class="form-card-body-group">
+            <label for="user_id">Repartidor:</label>
+            <select id="user_id" name="user_id">
+                <option value="">Sin asignar</option>
+                {{ $currentDriverID := 0 }}
+                {{ if .Order.User }}{{ $currentDriverID = .Order.User.ID }}{{ end }}
+                {{ range .Drivers }}
+                <option value="{{ .ID }}" {{ if eq .ID $currentDriverID }}selected{{ end }}>{{ .ID }} - {{ .FullName }}</option>
+                {{ end }}
+            </select>
+        </div>
 
-    <br>
+        <div class="form-card-body-group">
+            <label for="delivery_status">Estado de Entrega:</label>
+            <select id="delivery_status" name="delivery_status" required>
+                <option value="pending" {{ if eq .Order.DeliveryStatus "pending" }}selected{{ end }}>Pendiente (pending)</option>
+                <option value="in_transit" {{ if eq .Order.DeliveryStatus "in_transit" }}selected{{ end }}>En camino (in_transit)</option>
+                <option value="delivered" {{ if eq .Order.DeliveryStatus "delivered" }}selected{{ end }}>Entregado (delivered)</option>
+                <option value="cancelled" {{ if eq .Order.DeliveryStatus "cancelled" }}selected{{ end }}>Cancelado (cancelled)</option>
+            </select>
+        </div>
 
-    <div>
-        <button type="submit">Actualizar Pedido</button>
-        <button type="button"
-                hx-get="/delivery"
-                hx-target="#content"
-                hx-push-url="true">
-            Cancelar
-        </button>
-    </div>
-</form>
-
+        <div class="form-card-body-actions">
+            <a href="/delivery" class="btn btn-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">Actualizar Pedido</button>
+        </div>
+    </form>
+</section>
 {{ end }}

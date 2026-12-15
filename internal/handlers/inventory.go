@@ -29,7 +29,7 @@ func (h *InventoryHandler) CreateProduct(w http.ResponseWriter, r *http.Request)
 
 	err := r.ParseForm()
 	if err != nil {
-		http.Error(w, "error leyendo formulario", http.StatusBadRequest)
+		http.Error(w, "error reading the form", http.StatusBadRequest)
 		return
 	}
 
@@ -38,17 +38,17 @@ func (h *InventoryHandler) CreateProduct(w http.ResponseWriter, r *http.Request)
 	availableStockStr := strings.TrimSpace(r.Form.Get("available_stock"))
 
 	if cutName == "" {
-		http.Error(w, "el nombre del corte es obligatoria", http.StatusBadRequest)
+		http.Error(w, "cut name is requiered", http.StatusBadRequest)
 		return
 	}
 
 	if pricePerKiloStr == "" {
-		http.Error(w, "el precio por kilo es obligatorio", http.StatusBadRequest)
+		http.Error(w, "price-per-kilo is requiered", http.StatusBadRequest)
 		return
 	}
 
 	if availableStockStr == "" {
-		http.Error(w, "el stock disponlible es obligatorio", http.StatusBadRequest)
+		http.Error(w, "available stock is requiered", http.StatusBadRequest)
 		return
 	}
 
@@ -56,24 +56,24 @@ func (h *InventoryHandler) CreateProduct(w http.ResponseWriter, r *http.Request)
 
 	if err != nil {
 		slog.Error("error creating pricePerKilo decimal", "error", err)
-		http.Error(w, "el formato del precio por kilo es incorrecto", http.StatusBadRequest)
+		http.Error(w, "the price-per-kilo format is incorrect", http.StatusBadRequest)
 		return
 	}
 
 	if pricePerKilo.LessThanOrEqual(decimal.Zero) {
-		http.Error(w, "el precio por kilo debe ser mayor que cero", http.StatusBadRequest)
+		http.Error(w, "price per kilo must be greater than zero", http.StatusBadRequest)
 		return
 	}
 
 	availableStock, err := decimal.NewFromString(availableStockStr)
 
 	if err != nil {
-		http.Error(w, "el formato del stock disponlible es incorrecto", http.StatusBadRequest)
+		http.Error(w, "the available stock format is incorrect", http.StatusBadRequest)
 		return
 	}
 
 	if availableStock.LessThan(decimal.Zero) {
-		http.Error(w, "el stock disponible debe no puede ser negativo", http.StatusBadRequest)
+		http.Error(w, "available stock must be greater than zero", http.StatusBadRequest)
 		return
 	}
 
@@ -83,69 +83,33 @@ func (h *InventoryHandler) CreateProduct(w http.ResponseWriter, r *http.Request)
 
 	_, err = h.Service.CreateProduct(r.Context(), newProduct)
 	if err != nil {
-		http.Error(w, "error al crear un producto", http.StatusInternalServerError)
+		http.Error(w, "error creating product", http.StatusInternalServerError)
 		return
 	}
+
+	if r.Header.Get("HX-Request") == "true" {
+		w.Header().Set("HX-Redirect", "/inventory/")
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	http.Redirect(w, r, "/inventory/", http.StatusSeeOther)
 }
 
 func (h *InventoryHandler) CreateProductForm(w http.ResponseWriter, r *http.Request) {
 	h.Tmpl.Render(w, r, "inventory/newProduct.html", nil)
 }
 
-/*func (h *InventoryHandler) UpdateProductPrice(w http.ResponseWriter, r *http.Request) {
-	err := r.ParseForm()
-	if err != nil {
-		http.Error(w, "error leyendo formulario", http.StatusBadRequest)
-		return
-	}
-
-	idStr := strings.TrimSpace(r.Form.Get("product_id"))
-	priceStr := strings.TrimSpace(r.Form.Get("price_per_kilo"))
-
-	if idStr == "" || priceStr == "" {
-		http.Error(w, "todos los campos son obligatorios", http.StatusBadRequest)
-		return
-	}
-
-	id, err := strconv.Atoi(idStr)
-	if err != nil || id <= 0 {
-		http.Error(w, "el ID del producto no es válido", http.StatusBadRequest)
-		return
-	}
-
-	newPrice, err := decimal.NewFromString(priceStr)
-	if err != nil {
-		http.Error(w, "el formato del precio debe ser numérico", http.StatusBadRequest)
-		return
-	}
-
-	if newPrice.LessThanOrEqual(decimal.Zero) {
-		http.Error(w, "el precio por kilo debe ser estrictamente mayor que cero", http.StatusBadRequest)
-		return
-	}
-
-	err = h.Service.UpdateProductPrice(r.Context(), id, newPrice)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-
-}*/
-
-/*func (h *InventoryHandler) UpdateProductPriceForm(w http.ResponseWriter, r *http.Request) {
-	h.Tmpl.Render(w, r, "inventory/updatePrice.html", nil)
-}*/
-
 func (h *InventoryHandler) GetCatalog(w http.ResponseWriter, r *http.Request) {
 	search := strings.TrimSpace(r.URL.Query().Get("search"))
 
 	products, err := h.Service.SearchProducts(r.Context(), search)
 	if err != nil {
-		http.Error(w, "error al consultar el catálogo de productos", http.StatusInternalServerError)
+		http.Error(w, "error while querying the product catalog", http.StatusInternalServerError)
 		return
 	}
 
-	h.Tmpl.Render(w, r, "inventory/catalog.html", products)
+	err = h.Tmpl.Render(w, r, "inventory/catalog.html", products)
 }
 
 func (h *InventoryHandler) ViewProduct(w http.ResponseWriter, r *http.Request) {
@@ -244,6 +208,14 @@ func (h *InventoryHandler) UpdateProduct(w http.ResponseWriter, r *http.Request)
 		http.Error(w, "error updating a product", http.StatusInternalServerError)
 		return
 	}
+
+	if r.Header.Get("HX-Request") == "true" {
+		w.Header().Set("HX-Redirect", "/inventory/")
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	http.Redirect(w, r, "/inventory/", http.StatusSeeOther)
 }
 
 func (h *InventoryHandler) UpdateProductForm(w http.ResponseWriter, r *http.Request) {
@@ -294,7 +266,15 @@ func (h *InventoryHandler) DeleteProduct(w http.ResponseWriter, r *http.Request)
 		http.Error(w, "error deleting a product", http.StatusInternalServerError)
 		return
 	}
+
+	if r.Header.Get("HX-Request") == "true" {
+		w.Header().Set("HX-Redirect", "/inventory/")
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
 	http.Redirect(w, r, "/inventory/", http.StatusSeeOther)
+
 }
 
 func (h *InventoryHandler) DeleteProductForm(w http.ResponseWriter, r *http.Request) {

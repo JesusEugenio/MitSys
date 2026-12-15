@@ -2,25 +2,20 @@ package store
 
 import (
 	"context"
-	"database/sql"
 	"errors"
-	"fmt"
 	"strconv"
 
 	"github.com/JesusEugenio/MitSys/internal/models"
-	"github.com/shopspring/decimal"
+	"github.com/jackc/pgx/v5"
 )
 
 type InvetoryStore interface {
 	CreateProduct(ctx context.Context, p models.Product) (int, error)
-	//UpdateProductPrice(ctx context.Context, id int, newPrice decimal.Decimal) error
 	SearchProducts(ctx context.Context, search string) ([]models.Product, error)
 	ViewProduct(ctx context.Context, id int) (*models.Product, error)
 	UpdateProduct(ctx context.Context, id int, p models.Product) error
 	DeleteProduct(ctx context.Context, id int) (bool, error)
 }
-
-var ErrProductNotFound = errors.New("product not found")
 
 type inventoryStore struct {
 	db DBTX
@@ -39,25 +34,15 @@ func (s *inventoryStore) CreateProduct(ctx context.Context, p models.Product) (i
 
 	err := s.db.QueryRow(ctx, query, p.CutName, p.PricePerKilo, p.AvailableStock).Scan(&id)
 	if err != nil {
-		return -1, fmt.Errorf("error creating a new product: %w", err)
+		return -1, &DBError{
+			Operation: "CreateProduct",
+			Input:     p.CutName,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 
 	return id, nil
-}
-
-func (s *inventoryStore) UpdateProductPrice(ctx context.Context, id int, newPrice decimal.Decimal) error {
-	query := `UPDATE products SET price_per_kilo = $1 WHERE id = $2 AND is_active = TRUE`
-
-	result, err := s.db.Exec(ctx, query, newPrice, id)
-	if err != nil {
-		return fmt.Errorf("error updating product price: %w", err)
-	}
-
-	if result.RowsAffected() == 0 {
-		return fmt.Errorf("product not found")
-	}
-
-	return nil
 }
 
 func (s *inventoryStore) SearchProducts(ctx context.Context, search string) ([]models.Product, error) {
@@ -78,7 +63,12 @@ func (s *inventoryStore) SearchProducts(ctx context.Context, search string) ([]m
 
 	rows, err := s.db.Query(ctx, query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("error querying products: %w", err)
+		return nil, &DBError{
+			Operation: "SearchProducts",
+			Input:     search,
+			Err:       ErrDBQuery,
+			Cause:     err,
+		}
 	}
 	defer rows.Close()
 
@@ -87,13 +77,23 @@ func (s *inventoryStore) SearchProducts(ctx context.Context, search string) ([]m
 		var p models.Product
 		err := rows.Scan(&p.ID, &p.CutName, &p.PricePerKilo, &p.AvailableStock, &p.IsActive)
 		if err != nil {
-			return nil, fmt.Errorf("error scanning product row: %w", err)
+			return nil, &DBError{
+				Operation: "SearchProducts",
+				Input:     p.ID,
+				Err:       ErrDBScan,
+				Cause:     err,
+			}
 		}
 		products = append(products, p)
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("error iterating product rows: %w", err)
+		return nil, &DBError{
+			Operation: "SearchProducts",
+			Input:     search,
+			Err:       ErrDBIt,
+			Cause:     err,
+		}
 	}
 
 	return products, nil
@@ -112,10 +112,20 @@ func (s *inventoryStore) ViewProduct(ctx context.Context, id int) (*models.Produ
 	)
 
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, ErrProductNotFound
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, &DBError{
+				Operation: "ViewProduct",
+				Input:     id,
+				Err:       ErrProductNotFound,
+				Cause:     err,
+			}
 		}
-		return nil, fmt.Errorf("error searching for the product: %w", err)
+		return nil, &DBError{
+			Operation: "ViewProduct",
+			Input:     id,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 
 	return &p, nil
@@ -127,11 +137,21 @@ func (s *inventoryStore) UpdateProduct(ctx context.Context, id int, p models.Pro
 	result, err := s.db.Exec(ctx, query, p.CutName, p.PricePerKilo, p.AvailableStock, id)
 
 	if err != nil {
-		return fmt.Errorf("error updating product: %w", err)
+		return &DBError{
+			Operation: "UpdateProduct",
+			Input:     id,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 
 	if result.RowsAffected() == 0 {
-		return ErrProductNotFound
+		return &DBError{
+			Operation: "UpdateProduct",
+			Input:     id,
+			Err:       ErrProductNotFound,
+			Cause:     err,
+		}
 	}
 
 	return nil
@@ -142,11 +162,21 @@ func (s *inventoryStore) DeleteProduct(ctx context.Context, id int) (bool, error
 
 	result, err := s.db.Exec(ctx, query, id)
 	if err != nil {
-		return false, fmt.Errorf("error deleting product: %w", err)
+		return false, &DBError{
+			Operation: "DeleteProduct",
+			Input:     id,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 
 	if result.RowsAffected() == 0 {
-		return false, ErrProductNotFound
+		return false, &DBError{
+			Operation: "DeleteProduct",
+			Input:     id,
+			Err:       ErrProductNotFound,
+			Cause:     err,
+		}
 	}
 
 	return true, nil

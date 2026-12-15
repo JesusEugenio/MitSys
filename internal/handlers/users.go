@@ -164,6 +164,7 @@ func (h *UsersHandler) UpdateUserForm(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
+	
 
 	h.Logger.InfoContext(r.Context(), "get in user form")
 	h.Tmpl.Render(w, r, "users/update.html", user)
