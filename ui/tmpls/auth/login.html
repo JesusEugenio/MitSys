@@ -1,28 +1,19 @@
 {{ define "content" }}
-<div>
-    <div>
-        <h1>Mitsys Login</h1>
-        <p>Sistemas de control de la Carnicería Huerta</p>
-    </div>
-    <div>
+<link rel="stylesheet" href="/static/css/login.css">
+
+<div class="login-page">
+    <div class="login-card">
+        <h1><span>Mit</span>Sys</h1>
+        <p>SISTEMA DE GESTIÓN DE CARNICERÍA</p>
+
         <form hx-post="/login">
+            <label for="email">USUARIO</label>
+            <input type="email" id="email" name="email" placeholder="ejemplo@gmail.com" required>
 
-            <div>
-            <label>Correo Electrónico</label>
-                <input type="email" name="email" placeholder="ejemplo@gmail.com">
-            </div>
+            <label for="password">CONTRASEÑA</label>
+            <input type="password" id="password" name="password" placeholder="••••••••" required>
 
-            <div>
-            <label>Contraseña</label>
-                <input type="password" name="password">
-            </div>
-
-            <div>
-                <button type="submit">
-                    Iniciar Sesión
-                </button>
-            </div>
-
+            <button type="submit">Login</button>
         </form>
     </div>
 </div>
