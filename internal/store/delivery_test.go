@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/JesusEugenio/MitSys/internal/models"
-	"github.com/jackc/pgx/v5"
 	"github.com/shopspring/decimal"
 )
 
@@ -317,8 +316,8 @@ func TestUpdateDeliveryOrder(t *testing.T) {
 				t.Fatalf("UpdateDeliveryOrder() error = %v, wantErr = %v", err, tc.wantError)
 			}
 
-			if tc.wantError && tc.update.ID == 999 && !errors.Is(err, pgx.ErrNoRows) {
-				t.Fatalf("UpdateDeliveryOrder() expected pgx.ErrNoRows, got: %v", err)
+			if !errors.Is(err, ErrNotFound) {
+				t.Fatalf("UpdateDeliveryOrder() expected ErrNotFound, got: %v", err)
 			}
 		})
 	}
@@ -371,8 +370,8 @@ func TestCancelDeliveryOrder(t *testing.T) {
 				t.Fatalf("CancelDeliveryOrder() error = %v, wantErr = %v", err, tc.wantError)
 			}
 
-			if tc.wantError && !errors.Is(err, pgx.ErrNoRows) {
-				t.Fatalf("CancelDeliveryOrder() expected pgx.ErrNoRows, got: %v", err)
+			if !errors.Is(err, ErrNotFound) {
+				t.Fatalf("CancelDeliveryOrder() expected ErrNotFound, got: %v", err)
 			}
 
 			if !tc.wantError {
