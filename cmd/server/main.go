@@ -90,7 +90,7 @@ func run(ctx context.Context) error {
 
 	DeliveryOrderStore := store.NewDeliveryOrder(pool)
 	DeliveryOrderService := service.NewDeliveryOrderService(DeliveryOrderStore, SaleStore)
-	DeliveryOrderHandler := handlers.NewDeliveryOrderHandler(DeliveryOrderService, UsersService, tmplCache)
+	DeliveryOrderHandler := handlers.NewDeliveryOrderHandler(DeliveryOrderService, UsersService, tmplCache, logger)
 
 	routerServer := router.NewServer(InventoryHandler, SaleHandler, CustomerHandler, DeliveryOrderHandler, UsersHandler, AuthHandler)
 	r := routerServer.Setup()
