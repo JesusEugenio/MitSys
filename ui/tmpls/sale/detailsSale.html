@@ -8,10 +8,35 @@
     <li><strong>Total:</strong> ${{ .TotalAmount }}</li>
     <li><strong>Tipo de venta:</strong> {{ .SaleType }}</li>
     <li><strong>Estatus:</strong> {{ .Status }}</li>
-    <li><strong>ID Cajero:</strong> {{ if .User.ID }}{{ .User.ID }}{{ else }}N/A{{ end }}</li>
-    <li><strong>ID Cliente:</strong> {{ if .Customer.ID }}{{ .Customer.ID }}{{ else }}Mostrador{{ end }}</li>
+    <li><strong>Cajero:</strong> {{ if .User.FullName }}{{ .User.FullName }}{{ else if .User.ID }}ID {{ .User.ID }}{{ else }}N/A{{ end }}</li>
+    <li><strong>Cliente:</strong> {{ if .Customer.FullName }}{{ .Customer.FullName }}{{ else if .Customer.ID }}ID {{ .Customer.ID }}{{ else }}Mostrador{{ end }}</li>
 </ul>
 
+<h3>Productos</h3>
+<table border="1">
+    <thead>
+        <tr>
+            <th>Corte</th>
+            <th>Peso (kg)</th>
+            <th>Precio por kg ($)</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{ range .SaleProducts }}
+        <tr>
+            <td>{{ .Product.CutName }}</td>
+            <td>{{ .WeightSold }}</td>
+            <td>${{ .UnitPrice }}</td>
+        </tr>
+        {{ else }}
+        <tr>
+            <td colspan="3">Sin productos registrados.</td>
+        </tr>
+        {{ end }}
+    </tbody>
+</table>
+
+<br>
 <button type="button" onclick="window.print()">Imprimir Recibo</button>
 <a href="/sale/">Volver al historial</a>
 

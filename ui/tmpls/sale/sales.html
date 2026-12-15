@@ -32,6 +32,7 @@
         <tr>
             <th>ID</th>
             <th>Fecha</th>
+            <th>Cliente</th>
             <th>Total ($)</th>
             <th>Tipo</th>
             <th>Estatus</th>
@@ -43,13 +44,14 @@
         <tr>
             <td>{{ .ID }}</td>
             <td>{{ .CreatedAt.Format "2006-01-02 15:04" }}</td>
+            <td>{{ if .Customer.FullName }}{{ .Customer.FullName }}{{ else }}Mostrador{{ end }}</td>
             <td>${{ .TotalAmount }}</td>
             <td>{{ .SaleType }}</td>
             <td>{{ .Status }}</td>
             <td>
-                <a href="/sale/{{ .ID }}">Ver recibo</a> |
-                <a href="/sale/update/{{ .ID }}">Editar</a>
+                <a href="/sale/{{ .ID }}">Ver recibo</a>
                 {{ if ne .Status "cancelled" }}
+                | <a href="/sale/update/{{ .ID }}">Editar</a>
                 | <button type="button"
                           hx-delete="/sale/delete/{{ .ID }}"
                           hx-confirm="¿Seguro que deseas cancelar esta venta?">
@@ -60,7 +62,7 @@
         </tr>
         {{ else }}
         <tr>
-            <td colspan="6">No se encontraron ventas registradas.</td>
+            <td colspan="7">No se encontraron ventas registradas.</td>
         </tr>
         {{ end }}
     </tbody>

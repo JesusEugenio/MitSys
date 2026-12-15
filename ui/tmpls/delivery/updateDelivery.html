@@ -1,23 +1,26 @@
 {{ define "content" }}
 
-<h2>Editar Pedido #{{ .ID }}</h2>
+<h2>Editar Pedido #{{ .Order.ID }}</h2>
 
-<form hx-put="/delivery/update/{{ .ID }}">
+<form hx-put="/delivery/update/{{ .Order.ID }}">
     <div>
-        <p><strong>ID Venta:</strong> {{ .Sale.ID }}</p>
-        <p><strong>Cliente:</strong> {{ .Sale.Customer.FullName }}</p>
-        <p><strong>Dirección:</strong> {{ .Sale.Customer.Address }}</p>
+        <p><strong>ID Venta:</strong> {{ .Order.Sale.ID }}</p>
+        <p><strong>Cliente:</strong> {{ .Order.Sale.Customer.FullName }}</p>
+        <p><strong>Dirección:</strong> {{ .Order.Sale.Customer.Address }}</p>
     </div>
 
     <br>
 
     <div>
-        <label for="user_id">ID del Repartidor (Opcional):</label><br>
-        <input type="number"
-               id="user_id"
-               name="user_id"
-               value="{{ if .User }}{{ .User.ID }}{{ end }}"
-               min="1">
+        <label for="user_id">Repartidor:</label><br>
+        <select id="user_id" name="user_id">
+            <option value="">Sin asignar</option>
+            {{ $currentDriverID := 0 }}
+            {{ if .Order.User }}{{ $currentDriverID = .Order.User.ID }}{{ end }}
+            {{ range .Drivers }}
+            <option value="{{ .ID }}" {{ if eq .ID $currentDriverID }}selected{{ end }}>{{ .ID }} - {{ .FullName }}</option>
+            {{ end }}
+        </select>
     </div>
 
     <br>
@@ -25,10 +28,10 @@
     <div>
         <label for="delivery_status">Estado de Entrega:</label><br>
         <select id="delivery_status" name="delivery_status" required>
-            <option value="pending" {{ if eq .DeliveryStatus "pending" }}selected{{ end }}>Pendiente (pending)</option>
-            <option value="in_transit" {{ if eq .DeliveryStatus "in_transit" }}selected{{ end }}>En camino (in_transit)</option>
-            <option value="delivered" {{ if eq .DeliveryStatus "delivered" }}selected{{ end }}>Entregado (delivered)</option>
-            <option value="cancelled" {{ if eq .DeliveryStatus "cancelled" }}selected{{ end }}>Cancelado (cancelled)</option>
+            <option value="pending" {{ if eq .Order.DeliveryStatus "pending" }}selected{{ end }}>Pendiente (pending)</option>
+            <option value="in_transit" {{ if eq .Order.DeliveryStatus "in_transit" }}selected{{ end }}>En camino (in_transit)</option>
+            <option value="delivered" {{ if eq .Order.DeliveryStatus "delivered" }}selected{{ end }}>Entregado (delivered)</option>
+            <option value="cancelled" {{ if eq .Order.DeliveryStatus "cancelled" }}selected{{ end }}>Cancelado (cancelled)</option>
         </select>
     </div>
 

@@ -15,11 +15,13 @@
     <br>
 
     <div>
-        <label for="user_id">ID del Repartidor (Opcional):</label><br>
-        <input type="number"
-               id="user_id"
-               name="user_id"
-               min="1">
+        <label for="user_id">Repartidor (Opcional):</label><br>
+        <select id="user_id" name="user_id">
+            <option value="">Sin asignar</option>
+            {{ range .Drivers }}
+            <option value="{{ .ID }}">{{ .ID }} - {{ .FullName }}</option>
+            {{ end }}
+        </select>
     </div>
 
     <br>
