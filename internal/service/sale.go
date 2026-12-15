@@ -2,17 +2,12 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/JesusEugenio/MitSys/internal/models"
 	"github.com/JesusEugenio/MitSys/internal/store"
 	"github.com/shopspring/decimal"
-)
-
-var (
-	ErrSaleNotFound         = store.ErrSaleNotFound
-	ErrInsufficientStock    = store.ErrInsufficientStock
-	ErrSaleAlreadyCancelled = store.ErrSaleAlreadyCancelled
 )
 
 type SaleService interface {
@@ -51,6 +46,9 @@ func (s saleService) ListSales(ctx context.Context, status string, date string) 
 func (s saleService) GetSaleByID(ctx context.Context, id int) (*models.Sale, error) {
 	sale, err := s.SaleStore.GetSaleByID(ctx, id)
 	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			return nil, fmt.Errorf("%w : %w", ErrSaleNotFound, err)
+		}
 		return nil, fmt.Errorf("error getting sale by id in datastore: %w", err)
 	}
 
@@ -101,6 +99,12 @@ func (s saleService) CreateSale(ctx context.Context, sale models.Sale) (*int, er
 
 	id, err := s.SaleStore.CreateSale(ctx, sale)
 	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			return nil, fmt.Errorf("%w : %w", ErrProductNotFound, err)
+		}
+		if errors.Is(err, store.ErrInsufficientStock) {
+			return nil, fmt.Errorf("%w : %w", ErrInsufficientStock, err)
+		}
 		return nil, fmt.Errorf("error creating sale in datastore: %w", err)
 	}
 
@@ -114,6 +118,12 @@ func (s saleService) UpdateSaleStatus(ctx context.Context, id int, status string
 
 	err := s.SaleStore.UpdateSaleStatus(ctx, id, status)
 	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			return fmt.Errorf("%w : %w", ErrSaleNotFound, err)
+		}
+		if errors.Is(err, store.ErrConflict) {
+			return fmt.Errorf("%w : %w", ErrSaleAlreadyCancelled, err)
+		}
 		return fmt.Errorf("error updating sale status in datastore: %w", err)
 	}
 
@@ -123,6 +133,12 @@ func (s saleService) UpdateSaleStatus(ctx context.Context, id int, status string
 func (s saleService) CancelSale(ctx context.Context, id int) error {
 	err := s.SaleStore.CancelSale(ctx, id)
 	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			return fmt.Errorf("%w : %w", ErrSaleNotFound, err)
+		}
+		if errors.Is(err, store.ErrConflict) {
+			return fmt.Errorf("%w : %w", ErrSaleAlreadyCancelled, err)
+		}
 		return fmt.Errorf("error cancelling sale in datastore: %w", err)
 	}
 

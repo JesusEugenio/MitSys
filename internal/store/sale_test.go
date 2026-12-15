@@ -149,8 +149,8 @@ func TestGetSaleByID(t *testing.T) {
 				t.Fatalf("GetSaleByID() error = %v, wantErr = %v", err, tc.wantError)
 			}
 
-			if tc.wantError && !errors.Is(err, ErrSaleNotFound) {
-				t.Fatalf("GetSaleByID() error = %v, want ErrSaleNotFound", err)
+			if tc.wantError && !errors.Is(err, ErrNotFound) {
+				t.Fatalf("GetSaleByID() error = %v, want ErrNotFound", err)
 			}
 
 			if !tc.wantError && (sale == nil || sale.ID != tc.id) {
