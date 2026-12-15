@@ -10,12 +10,6 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-var (
-	ErrSaleNotFound         = errors.New("sale not found")
-	ErrInsufficientStock    = errors.New("insufficient stock")
-	ErrSaleAlreadyCancelled = errors.New("sale already cancelled")
-)
-
 type SaleStore interface {
 	CreateSale(ctx context.Context, sale models.Sale) (*int, error)
 	GetSaleByID(ctx context.Context, id int) (*models.Sale, error)
@@ -37,7 +31,12 @@ func NewSaleStore(db DBTX) SaleStore {
 func (s *saleStore) CreateSale(ctx context.Context, sale models.Sale) (*int, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("error starting sale transaction: %w", err)
+		return nil, &DBError{
+			Operation: "CreateSale",
+			Input:     sale.SaleType,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 	defer tx.Rollback(ctx)
 
@@ -48,18 +47,37 @@ func (s *saleStore) CreateSale(ctx context.Context, sale models.Sale) (*int, err
 		err := tx.QueryRow(ctx, priceQuery, item.Product.ID).Scan(&pricePerKilo)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return nil, ErrProductNotFound
+				return nil, &DBError{
+					Operation: "CreateSale",
+					Input:     item.Product.ID,
+					Err:       ErrNotFound,
+					Cause:     err,
+				}
 			}
-			return nil, fmt.Errorf("error getting product price: %w", err)
+			return nil, &DBError{
+				Operation: "CreateSale",
+				Input:     item.Product.ID,
+				Err:       ErrInternal,
+				Cause:     err,
+			}
 		}
 
 		stockQuery := `UPDATE products SET available_stock = available_stock - $1 WHERE id = $2 AND available_stock >= $1 AND is_active = TRUE`
 		res, err := tx.Exec(ctx, stockQuery, item.WeightSold, item.Product.ID)
 		if err != nil {
-			return nil, fmt.Errorf("error updating product stock: %w", err)
+			return nil, &DBError{
+				Operation: "CreateSale",
+				Input:     item.Product.ID,
+				Err:       ErrInternal,
+				Cause:     err,
+			}
 		}
 		if res.RowsAffected() == 0 {
-			return nil, ErrInsufficientStock
+			return nil, &DBError{
+				Operation: "CreateSale",
+				Input:     item.Product.ID,
+				Err:       ErrInsufficientStock,
+			}
 		}
 
 		sale.SaleProducts[i].UnitPrice = pricePerKilo
@@ -80,14 +98,24 @@ func (s *saleStore) CreateSale(ctx context.Context, sale models.Sale) (*int, err
 	saleQuery := `INSERT INTO sale_transactions (total_amount, status, sale_type, user_id, customer_id) VALUES ($1, $2, $3, $4, $5) RETURNING id`
 	err = tx.QueryRow(ctx, saleQuery, totalAmount, sale.Status, sale.SaleType, userID, customerID).Scan(&id)
 	if err != nil {
-		return nil, fmt.Errorf("error creating a new sale: %w", err)
+		return nil, &DBError{
+			Operation: "CreateSale",
+			Input:     sale.SaleType,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 
 	itemQuery := `INSERT INTO sale_transactions_products (sale_transaction_id, product_id, weight_sold, unit_price) VALUES ($1, $2, $3, $4)`
 	for _, item := range sale.SaleProducts {
 		_, err := tx.Exec(ctx, itemQuery, id, item.Product.ID, item.WeightSold, item.UnitPrice)
 		if err != nil {
-			return nil, fmt.Errorf("error inserting sale product: %w", err)
+			return nil, &DBError{
+				Operation: "CreateSale",
+				Input:     item.Product.ID,
+				Err:       ErrInternal,
+				Cause:     err,
+			}
 		}
 	}
 
@@ -95,12 +123,22 @@ func (s *saleStore) CreateSale(ctx context.Context, sale models.Sale) (*int, err
 		deliveryQuery := `INSERT INTO delivery_orders (sale_id) VALUES ($1)`
 		_, err := tx.Exec(ctx, deliveryQuery, id)
 		if err != nil {
-			return nil, fmt.Errorf("error creating delivery order for sale: %w", err)
+			return nil, &DBError{
+				Operation: "CreateSale",
+				Input:     id,
+				Err:       ErrInternal,
+				Cause:     err,
+			}
 		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {
-		return nil, fmt.Errorf("error committing sale transaction: %w", err)
+		return nil, &DBError{
+			Operation: "CreateSale",
+			Input:     id,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 
 	return &id, nil
@@ -131,9 +169,19 @@ func (s *saleStore) GetSaleByID(ctx context.Context, id int) (*models.Sale, erro
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, ErrSaleNotFound
+			return nil, &DBError{
+				Operation: "GetSaleByID",
+				Input:     id,
+				Err:       ErrNotFound,
+				Cause:     err,
+			}
 		}
-		return nil, fmt.Errorf("error getting sale by id: %w", err)
+		return nil, &DBError{
+			Operation: "GetSaleByID",
+			Input:     id,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 
 	productsQuery := `
@@ -145,7 +193,12 @@ func (s *saleStore) GetSaleByID(ctx context.Context, id int) (*models.Sale, erro
 
 	rows, err := s.db.Query(ctx, productsQuery, id)
 	if err != nil {
-		return nil, fmt.Errorf("error querying sale products: %w", err)
+		return nil, &DBError{
+			Operation: "GetSaleByID",
+			Input:     id,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 	defer rows.Close()
 
@@ -153,13 +206,23 @@ func (s *saleStore) GetSaleByID(ctx context.Context, id int) (*models.Sale, erro
 		var sp models.SaleProduct
 		err := rows.Scan(&sp.Product.ID, &sp.Product.CutName, &sp.WeightSold, &sp.UnitPrice)
 		if err != nil {
-			return nil, fmt.Errorf("error scanning sale product row: %w", err)
+			return nil, &DBError{
+				Operation: "GetSaleByID",
+				Input:     id,
+				Err:       ErrInternal,
+				Cause:     err,
+			}
 		}
 		sale.SaleProducts = append(sale.SaleProducts, sp)
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("error iterating sale product rows: %w", err)
+		return nil, &DBError{
+			Operation: "GetSaleByID",
+			Input:     id,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 
 	return &sale, nil
@@ -192,7 +255,12 @@ func (s *saleStore) ListSales(ctx context.Context, status string, date string) (
 
 	rows, err := s.db.Query(ctx, query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("error querying sales: %w", err)
+		return nil, &DBError{
+			Operation: "ListSales",
+			Input:     status,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 	defer rows.Close()
 
@@ -210,13 +278,23 @@ func (s *saleStore) ListSales(ctx context.Context, status string, date string) (
 			&sale.Customer.FullName,
 		)
 		if err != nil {
-			return nil, fmt.Errorf("error scanning sale row: %w", err)
+			return nil, &DBError{
+				Operation: "ListSales",
+				Input:     status,
+				Err:       ErrInternal,
+				Cause:     err,
+			}
 		}
 		sales = append(sales, sale)
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("error iterating sale rows: %w", err)
+		return nil, &DBError{
+			Operation: "ListSales",
+			Input:     status,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 
 	return &sales, nil
@@ -227,7 +305,12 @@ func (s *saleStore) UpdateSaleStatus(ctx context.Context, id int, status string)
 
 	result, err := s.db.Exec(ctx, query, status, id)
 	if err != nil {
-		return fmt.Errorf("error updating sale status: %w", err)
+		return &DBError{
+			Operation: "UpdateSaleStatus",
+			Input:     id,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 
 	if result.RowsAffected() == 0 {
@@ -235,14 +318,32 @@ func (s *saleStore) UpdateSaleStatus(ctx context.Context, id int, status string)
 		err := s.db.QueryRow(ctx, `SELECT status FROM sale_transactions WHERE id = $1`, id).Scan(&currentStatus)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return ErrSaleNotFound
+				return &DBError{
+					Operation: "UpdateSaleStatus",
+					Input:     id,
+					Err:       ErrNotFound,
+					Cause:     err,
+				}
 			}
-			return fmt.Errorf("error checking sale status: %w", err)
+			return &DBError{
+				Operation: "UpdateSaleStatus",
+				Input:     id,
+				Err:       ErrInternal,
+				Cause:     err,
+			}
 		}
 		if currentStatus == "cancelled" {
-			return ErrSaleAlreadyCancelled
+			return &DBError{
+				Operation: "UpdateSaleStatus",
+				Input:     id,
+				Err:       ErrConflict,
+			}
 		}
-		return ErrSaleNotFound
+		return &DBError{
+			Operation: "UpdateSaleStatus",
+			Input:     id,
+			Err:       ErrNotFound,
+		}
 	}
 
 	return nil
@@ -251,14 +352,23 @@ func (s *saleStore) UpdateSaleStatus(ctx context.Context, id int, status string)
 func (s *saleStore) CancelSale(ctx context.Context, id int) error {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
-		return fmt.Errorf("error starting cancel sale transaction: %w", err)
+		return &DBError{
+			Operation: "CancelSale",
+			Input:     id,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 	defer tx.Rollback(ctx)
 
-	cancelQuery := `UPDATE sale_transactions SET status = 'cancelled' WHERE id = $1 AND status != 'cancelled'`
-	result, err := tx.Exec(ctx, cancelQuery, id)
+	result, err := tx.Exec(ctx, `UPDATE sale_transactions SET status = 'cancelled' WHERE id = $1 AND status != 'cancelled'`, id)
 	if err != nil {
-		return fmt.Errorf("error cancelling sale: %w", err)
+		return &DBError{
+			Operation: "CancelSale",
+			Input:     id,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 
 	if result.RowsAffected() == 0 {
@@ -266,19 +376,42 @@ func (s *saleStore) CancelSale(ctx context.Context, id int) error {
 		err := tx.QueryRow(ctx, `SELECT status FROM sale_transactions WHERE id = $1`, id).Scan(&currentStatus)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return ErrSaleNotFound
+				return &DBError{
+					Operation: "CancelSale",
+					Input:     id,
+					Err:       ErrNotFound,
+					Cause:     err,
+				}
 			}
-			return fmt.Errorf("error checking sale status: %w", err)
+			return &DBError{
+				Operation: "CancelSale",
+				Input:     id,
+				Err:       ErrInternal,
+				Cause:     err,
+			}
 		}
 		if currentStatus == "cancelled" {
-			return ErrSaleAlreadyCancelled
+			return &DBError{
+				Operation: "CancelSale",
+				Input:     id,
+				Err:       ErrConflict,
+			}
 		}
-		return ErrSaleNotFound
+		return &DBError{
+			Operation: "CancelSale",
+			Input:     id,
+			Err:       ErrNotFound,
+		}
 	}
 
 	rows, err := tx.Query(ctx, `SELECT product_id, weight_sold FROM sale_transactions_products WHERE sale_transaction_id = $1`, id)
 	if err != nil {
-		return fmt.Errorf("error querying sale products for cancel: %w", err)
+		return &DBError{
+			Operation: "CancelSale",
+			Input:     id,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 
 	var items []models.SaleProduct
@@ -286,29 +419,54 @@ func (s *saleStore) CancelSale(ctx context.Context, id int) error {
 		var item models.SaleProduct
 		if err := rows.Scan(&item.Product.ID, &item.WeightSold); err != nil {
 			rows.Close()
-			return fmt.Errorf("error scanning sale product for cancel: %w", err)
+			return &DBError{
+				Operation: "CancelSale",
+				Input:     id,
+				Err:       ErrInternal,
+				Cause:     err,
+			}
 		}
 		items = append(items, item)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
-		return fmt.Errorf("error iterating sale products for cancel: %w", err)
+		return &DBError{
+			Operation: "CancelSale",
+			Input:     id,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 
 	for _, item := range items {
 		_, err := tx.Exec(ctx, `UPDATE products SET available_stock = available_stock + $1 WHERE id = $2`, item.WeightSold, item.Product.ID)
 		if err != nil {
-			return fmt.Errorf("error restoring product stock: %w", err)
+			return &DBError{
+				Operation: "CancelSale",
+				Input:     item.Product.ID,
+				Err:       ErrInternal,
+				Cause:     err,
+			}
 		}
 	}
 
 	_, err = tx.Exec(ctx, `UPDATE delivery_orders SET delivery_status = 'cancelled' WHERE sale_id = $1 AND delivery_status != 'cancelled'`, id)
 	if err != nil {
-		return fmt.Errorf("error cancelling delivery order for sale: %w", err)
+		return &DBError{
+			Operation: "CancelSale",
+			Input:     id,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("error committing cancel sale transaction: %w", err)
+		return &DBError{
+			Operation: "CancelSale",
+			Input:     id,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 
 	return nil

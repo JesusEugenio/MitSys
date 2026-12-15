@@ -10,6 +10,8 @@ var (
 	ErrNotFound            = errors.New("element not found")
 	ErrDuplicatedKey       = errors.New("element already exists")
 	ErrForeignKeyViolation = errors.New("invalid reference")
+	ErrConflict            = errors.New("conflict")
+	ErrInsufficientStock   = errors.New("insufficient stock")
 	ErrInternal            = errors.New("internal server fail")
 )
 
