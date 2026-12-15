@@ -13,6 +13,12 @@ var (
 	ErrConflict            = errors.New("conflict")
 	ErrInsufficientStock   = errors.New("insufficient stock")
 	ErrInternal            = errors.New("internal server fail")
+
+	ErrDBQuery = errors.New("error querying products")
+	ErrDBScan  = errors.New("error scanning product row")
+	ErrDBIt    = errors.New("error iterating products row")
+
+	ErrProductNotFound = errors.New("product not found")
 )
 
 type DBError struct {
