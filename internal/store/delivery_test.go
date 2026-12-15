@@ -11,9 +11,9 @@ import (
 
 func TestCreateDeliveryOrder(t *testing.T) {
 	testCases := []struct {
-		name      string
-		order     *models.Order
-		wantError bool
+		name    string
+		order   *models.Order
+		wantErr error
 	}{
 		{
 			name: "success | create delivery order with assigned driver",
@@ -21,7 +21,7 @@ func TestCreateDeliveryOrder(t *testing.T) {
 				Sale: models.Sale{ID: 10},
 				User: &models.User{ID: 20},
 			},
-			wantError: false,
+			wantErr: nil,
 		},
 		{
 			name: "success | create delivery order without assigned driver",
@@ -29,7 +29,7 @@ func TestCreateDeliveryOrder(t *testing.T) {
 				Sale: models.Sale{ID: 10},
 				User: nil,
 			},
-			wantError: false,
+			wantErr: nil,
 		},
 		{
 			name: "success | create delivery order with zero-value user struct",
@@ -37,7 +37,7 @@ func TestCreateDeliveryOrder(t *testing.T) {
 				Sale: models.Sale{ID: 10},
 				User: &models.User{ID: 0},
 			},
-			wantError: false,
+			wantErr: nil,
 		},
 		{
 			name: "error | sale_id does not exist",
@@ -45,7 +45,7 @@ func TestCreateDeliveryOrder(t *testing.T) {
 				Sale: models.Sale{ID: 9999},
 				User: nil,
 			},
-			wantError: true,
+			wantErr: ErrForeignKeyViolation,
 		},
 		{
 			name: "error | user_id does not exist",
@@ -53,7 +53,7 @@ func TestCreateDeliveryOrder(t *testing.T) {
 				Sale: models.Sale{ID: 10},
 				User: &models.User{ID: 9999},
 			},
-			wantError: true,
+			wantErr: ErrForeignKeyViolation,
 		},
 	}
 
@@ -77,11 +77,18 @@ func TestCreateDeliveryOrder(t *testing.T) {
 			store := NewDeliveryOrder(tx)
 			id, err := store.CreateDeliveryOrder(context.Background(), tc.order)
 
-			if (err != nil) != tc.wantError {
-				t.Fatalf("CreateDeliveryOrder() error = %v, wantErr = %v", err, tc.wantError)
+			if tc.wantErr != nil {
+				if !errors.Is(err, tc.wantErr) {
+					t.Fatalf("CreateDeliveryOrder() expected error %v, got: %v", tc.wantErr, err)
+				}
+				return
 			}
 
-			if !tc.wantError && id <= 0 {
+			if err != nil {
+				t.Fatalf("CreateDeliveryOrder() unexpected error: %v", err)
+			}
+
+			if id <= 0 {
 				t.Fatalf("CreateDeliveryOrder() returned invalid ID: %d", id)
 			}
 		})
@@ -97,7 +104,7 @@ func TestSearchDeliveryOrder(t *testing.T) {
 		userID     *int
 		id         int
 		wantDriver bool
-		wantError  bool
+		wantErr    error
 	}{
 		{
 			name:       "success | get existing delivery order with driver",
@@ -105,7 +112,7 @@ func TestSearchDeliveryOrder(t *testing.T) {
 			userID:     &driverID,
 			id:         100,
 			wantDriver: true,
-			wantError:  false,
+			wantErr:    nil,
 		},
 		{
 			name:       "success | get existing delivery order without driver",
@@ -113,13 +120,13 @@ func TestSearchDeliveryOrder(t *testing.T) {
 			userID:     nil,
 			id:         101,
 			wantDriver: false,
-			wantError:  false,
+			wantErr:    nil,
 		},
 		{
-			name:      "error | delivery order not found",
-			seedData:  false,
-			id:        999,
-			wantError: true,
+			name:     "error | delivery order not found",
+			seedData: false,
+			id:       999,
+			wantErr:  ErrNotFound,
 		},
 	}
 
@@ -146,20 +153,25 @@ func TestSearchDeliveryOrder(t *testing.T) {
 			store := NewDeliveryOrder(tx)
 			order, err := store.SearchDeliveryOrder(context.Background(), tc.id)
 
-			if (err != nil) != tc.wantError {
-				t.Fatalf("SearchDeliveryOrder() error = %v, wantErr = %v", err, tc.wantError)
+			if tc.wantErr != nil {
+				if !errors.Is(err, tc.wantErr) {
+					t.Fatalf("SearchDeliveryOrder() expected error %v, got: %v", tc.wantErr, err)
+				}
+				return
 			}
 
-			if !tc.wantError {
-				if order == nil || order.ID != tc.id {
-					t.Fatalf("SearchDeliveryOrder() got = %+v, want ID = %d", order, tc.id)
-				}
-				if tc.wantDriver && (order.User == nil || order.User.ID != driverID) {
-					t.Fatalf("SearchDeliveryOrder() expected driver ID %d, got %+v", driverID, order.User)
-				}
-				if !tc.wantDriver && order.User != nil {
-					t.Fatalf("SearchDeliveryOrder() expected nil driver, got %+v", order.User)
-				}
+			if err != nil {
+				t.Fatalf("SearchDeliveryOrder() unexpected error: %v", err)
+			}
+
+			if order == nil || order.ID != tc.id {
+				t.Fatalf("SearchDeliveryOrder() got = %+v, want ID = %d", order, tc.id)
+			}
+			if tc.wantDriver && (order.User == nil || order.User.ID != driverID) {
+				t.Fatalf("SearchDeliveryOrder() expected driver ID %d, got %+v", driverID, order.User)
+			}
+			if !tc.wantDriver && order.User != nil {
+				t.Fatalf("SearchDeliveryOrder() expected nil driver, got %+v", order.User)
 			}
 		})
 	}
@@ -232,10 +244,10 @@ func TestListDeliveryOrder(t *testing.T) {
 
 func TestUpdateDeliveryOrder(t *testing.T) {
 	testCases := []struct {
-		name      string
-		seedData  bool
-		update    *models.Order
-		wantError bool
+		name     string
+		seedData bool
+		update   *models.Order
+		wantErr  error
 	}{
 		{
 			name:     "success | update status and assign driver",
@@ -245,7 +257,7 @@ func TestUpdateDeliveryOrder(t *testing.T) {
 				DeliveryStatus: "in_transit",
 				User:           &models.User{ID: 400},
 			},
-			wantError: false,
+			wantErr: nil,
 		},
 		{
 			name:     "success | update status and unassign driver",
@@ -255,7 +267,7 @@ func TestUpdateDeliveryOrder(t *testing.T) {
 				DeliveryStatus: "pending",
 				User:           nil,
 			},
-			wantError: false,
+			wantErr: nil,
 		},
 		{
 			name:     "success | update status with zero-value user struct",
@@ -265,7 +277,7 @@ func TestUpdateDeliveryOrder(t *testing.T) {
 				DeliveryStatus: "pending",
 				User:           &models.User{ID: 0},
 			},
-			wantError: false,
+			wantErr: nil,
 		},
 		{
 			name:     "error | invalid delivery status",
@@ -275,7 +287,7 @@ func TestUpdateDeliveryOrder(t *testing.T) {
 				DeliveryStatus: "invalid_status",
 				User:           nil,
 			},
-			wantError: true,
+			wantErr: ErrInternal,
 		},
 		{
 			name:     "error | delivery order not found",
@@ -285,7 +297,7 @@ func TestUpdateDeliveryOrder(t *testing.T) {
 				DeliveryStatus: "delivered",
 				User:           nil,
 			},
-			wantError: true,
+			wantErr: ErrNotFound,
 		},
 	}
 
@@ -312,12 +324,15 @@ func TestUpdateDeliveryOrder(t *testing.T) {
 			store := NewDeliveryOrder(tx)
 			err = store.UpdateDeliveryOrder(context.Background(), tc.update)
 
-			if (err != nil) != tc.wantError {
-				t.Fatalf("UpdateDeliveryOrder() error = %v, wantErr = %v", err, tc.wantError)
+			if tc.wantErr != nil {
+				if !errors.Is(err, tc.wantErr) {
+					t.Fatalf("UpdateDeliveryOrder() expected error %v, got: %v", tc.wantErr, err)
+				}
+				return
 			}
 
-			if !errors.Is(err, ErrNotFound) {
-				t.Fatalf("UpdateDeliveryOrder() expected ErrNotFound, got: %v", err)
+			if err != nil {
+				t.Fatalf("UpdateDeliveryOrder() unexpected error: %v", err)
 			}
 		})
 	}
@@ -325,22 +340,22 @@ func TestUpdateDeliveryOrder(t *testing.T) {
 
 func TestCancelDeliveryOrder(t *testing.T) {
 	testCases := []struct {
-		name      string
-		seedData  bool
-		id        int
-		wantError bool
+		name     string
+		seedData bool
+		id       int
+		wantErr  error
 	}{
 		{
-			name:      "success | cancel existing delivery order",
-			seedData:  true,
-			id:        500,
-			wantError: false,
+			name:     "success | cancel existing delivery order",
+			seedData: true,
+			id:       500,
+			wantErr:  nil,
 		},
 		{
-			name:      "error | delivery order not found",
-			seedData:  false,
-			id:        999,
-			wantError: true,
+			name:     "error | delivery order not found",
+			seedData: false,
+			id:       999,
+			wantErr:  ErrNotFound,
 		},
 	}
 
@@ -366,22 +381,23 @@ func TestCancelDeliveryOrder(t *testing.T) {
 			store := NewDeliveryOrder(tx)
 			err = store.CancelDeliveryOrder(context.Background(), tc.id)
 
-			if (err != nil) != tc.wantError {
-				t.Fatalf("CancelDeliveryOrder() error = %v, wantErr = %v", err, tc.wantError)
+			if tc.wantErr != nil {
+				if !errors.Is(err, tc.wantErr) {
+					t.Fatalf("CancelDeliveryOrder() expected error %v, got: %v", tc.wantErr, err)
+				}
+				return
 			}
 
-			if !errors.Is(err, ErrNotFound) {
-				t.Fatalf("CancelDeliveryOrder() expected ErrNotFound, got: %v", err)
+			if err != nil {
+				t.Fatalf("CancelDeliveryOrder() unexpected error: %v", err)
 			}
 
-			if !tc.wantError {
-				updated, err := store.SearchDeliveryOrder(context.Background(), tc.id)
-				if err != nil {
-					t.Fatalf("SearchDeliveryOrder() after cancel unexpected error: %v", err)
-				}
-				if updated.DeliveryStatus != "cancelled" {
-					t.Fatalf("CancelDeliveryOrder() status = %q, want %q", updated.DeliveryStatus, "cancelled")
-				}
+			updated, err := store.SearchDeliveryOrder(context.Background(), tc.id)
+			if err != nil {
+				t.Fatalf("SearchDeliveryOrder() after cancel unexpected error: %v", err)
+			}
+			if updated.DeliveryStatus != "cancelled" {
+				t.Fatalf("CancelDeliveryOrder() status = %q, want %q", updated.DeliveryStatus, "cancelled")
 			}
 		})
 	}
