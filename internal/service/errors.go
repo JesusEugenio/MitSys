@@ -9,4 +9,10 @@ var (
 	ErrPasswordTooShort   = errors.New("password too short")
 	ErrPasswordTooLong    = errors.New("password too long")
 	ErrInvalidEmail       = errors.New("invalid email")
+
+	ErrCustomerNotFound        = errors.New("customer not found")
+	ErrInvalidCustomerData     = errors.New("invalid customer data")
+	ErrCustomerFullNameTooLong = errors.New("customer full name too long")
+	ErrCustomerAddressTooLong  = errors.New("customer address too long")
+	ErrCustomerPhoneTooLong    = errors.New("customer phone too long")
 )
