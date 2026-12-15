@@ -43,7 +43,7 @@ func (m *mockSaleService) CreateSale(ctx context.Context, sale models.Sale) (*in
 	return &id, nil
 }
 
-func (m *mockSaleService) UpdateSale(ctx context.Context, sale models.Sale) error {
+func (m *mockSaleService) UpdateSaleStatus(ctx context.Context, id int, status string) error {
 	return m.err
 }
 
@@ -68,7 +68,7 @@ func withSaleID(r *http.Request, id string) *http.Request {
 }
 
 func TestListSalesHandler(t *testing.T) {
-	h := NewSaleHandler(&mockSaleService{}, newSaleTestCache())
+	h := NewSaleHandler(&mockSaleService{}, nil, nil, newSaleTestCache())
 
 	rec := httptest.NewRecorder()
 	h.ListSales(rec, httptest.NewRequest(http.MethodGet, "/sale/?status=paid&date=2026-12-01", nil))
@@ -82,7 +82,7 @@ func TestListSalesHandler(t *testing.T) {
 		t.Fatalf("ListSales invalid date status = %d, want 400", rec.Code)
 	}
 
-	hErr := NewSaleHandler(&mockSaleService{err: fmt.Errorf("db error")}, newSaleTestCache())
+	hErr := NewSaleHandler(&mockSaleService{err: fmt.Errorf("db error")}, nil, nil, newSaleTestCache())
 	rec = httptest.NewRecorder()
 	hErr.ListSales(rec, httptest.NewRequest(http.MethodGet, "/sale/", nil))
 	if rec.Code != http.StatusInternalServerError {
@@ -91,7 +91,7 @@ func TestListSalesHandler(t *testing.T) {
 }
 
 func TestGetSaleByIDHandler(t *testing.T) {
-	h := NewSaleHandler(&mockSaleService{}, newSaleTestCache())
+	h := NewSaleHandler(&mockSaleService{}, nil, nil, newSaleTestCache())
 
 	rec := httptest.NewRecorder()
 	h.GetSaleByID(rec, withSaleID(httptest.NewRequest(http.MethodGet, "/sale/100", nil), "100"))
@@ -105,7 +105,7 @@ func TestGetSaleByIDHandler(t *testing.T) {
 		t.Fatalf("GetSaleByID invalid status = %d, want 400", rec.Code)
 	}
 
-	hNotFound := NewSaleHandler(&mockSaleService{err: service.ErrSaleNotFound}, newSaleTestCache())
+	hNotFound := NewSaleHandler(&mockSaleService{err: service.ErrSaleNotFound}, nil, nil, newSaleTestCache())
 	rec = httptest.NewRecorder()
 	hNotFound.GetSaleByID(rec, withSaleID(httptest.NewRequest(http.MethodGet, "/sale/999", nil), "999"))
 	if rec.Code != http.StatusNotFound {
@@ -114,9 +114,9 @@ func TestGetSaleByIDHandler(t *testing.T) {
 }
 
 func TestCreateSaleHandler(t *testing.T) {
-	h := NewSaleHandler(&mockSaleService{}, newSaleTestCache())
+	h := NewSaleHandler(&mockSaleService{}, nil, nil, newSaleTestCache())
 
-	form := url.Values{"total_amount": {"150.50"}, "sale_type": {"in_store"}, "status": {"paid"}}
+	form := url.Values{"product_id": {"1"}, "weight_sold": {"1.5"}, "sale_type": {"in_store"}, "status": {"paid"}}
 	req := httptest.NewRequest(http.MethodPost, "/sale/new", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
@@ -125,7 +125,7 @@ func TestCreateSaleHandler(t *testing.T) {
 		t.Fatalf("CreateSale status = %d, want 200", rec.Code)
 	}
 
-	badForm := url.Values{"total_amount": {"0"}, "sale_type": {"in_store"}}
+	badForm := url.Values{"product_id": {"1"}, "weight_sold": {"0"}, "sale_type": {"in_store"}}
 	badReq := httptest.NewRequest(http.MethodPost, "/sale/new", strings.NewReader(badForm.Encode()))
 	badReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec = httptest.NewRecorder()
@@ -136,9 +136,9 @@ func TestCreateSaleHandler(t *testing.T) {
 }
 
 func TestUpdateSaleHandler(t *testing.T) {
-	h := NewSaleHandler(&mockSaleService{}, newSaleTestCache())
+	h := NewSaleHandler(&mockSaleService{}, nil, nil, newSaleTestCache())
 
-	form := url.Values{"total_amount": {"200.00"}, "sale_type": {"delivery"}, "status": {"paid"}}
+	form := url.Values{"status": {"paid"}}
 	putReq := httptest.NewRequest(http.MethodPut, "/sale/update/100", strings.NewReader(form.Encode()))
 	putReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
@@ -153,7 +153,7 @@ func TestUpdateSaleHandler(t *testing.T) {
 		t.Fatalf("UpdateSale invalid id status = %d, want 400", rec.Code)
 	}
 
-	hNotFound := NewSaleHandler(&mockSaleService{err: service.ErrSaleNotFound}, newSaleTestCache())
+	hNotFound := NewSaleHandler(&mockSaleService{err: service.ErrSaleNotFound}, nil, nil, newSaleTestCache())
 	putNotFound := httptest.NewRequest(http.MethodPut, "/sale/update/999", strings.NewReader(form.Encode()))
 	putNotFound.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec = httptest.NewRecorder()
@@ -164,7 +164,7 @@ func TestUpdateSaleHandler(t *testing.T) {
 }
 
 func TestCancelSaleHandler(t *testing.T) {
-	h := NewSaleHandler(&mockSaleService{}, newSaleTestCache())
+	h := NewSaleHandler(&mockSaleService{}, nil, nil, newSaleTestCache())
 
 	rec := httptest.NewRecorder()
 	h.CancelSale(rec, withSaleID(httptest.NewRequest(http.MethodDelete, "/sale/delete/100", nil), "100"))
@@ -178,7 +178,7 @@ func TestCancelSaleHandler(t *testing.T) {
 		t.Fatalf("CancelSale invalid id status = %d, want 400", rec.Code)
 	}
 
-	hNotFound := NewSaleHandler(&mockSaleService{err: service.ErrSaleNotFound}, newSaleTestCache())
+	hNotFound := NewSaleHandler(&mockSaleService{err: service.ErrSaleNotFound}, nil, nil, newSaleTestCache())
 	rec = httptest.NewRecorder()
 	hNotFound.CancelSale(rec, withSaleID(httptest.NewRequest(http.MethodDelete, "/sale/delete/999", nil), "999"))
 	if rec.Code != http.StatusNotFound {

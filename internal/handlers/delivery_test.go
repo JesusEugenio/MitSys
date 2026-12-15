@@ -65,21 +65,21 @@ func newDeliveryTestCache() tmpls.Cache {
 }
 
 func TestListDeliveryOrderHandler(t *testing.T) {
-	h := NewDeliveryOrderHandler(&mockDeliveryOrderService{}, newDeliveryTestCache())
+	h := NewDeliveryOrderHandler(&mockDeliveryOrderService{}, nil, newDeliveryTestCache())
 	rec := httptest.NewRecorder()
 	h.ListDeliveryOrder(rec, httptest.NewRequest(http.MethodGet, "/delivery?status=pending", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("ListDeliveryOrder status = %d, want 200", rec.Code)
 	}
 
-	hBad := NewDeliveryOrderHandler(&mockDeliveryOrderService{err: fmt.Errorf("invalid delivery status")}, newDeliveryTestCache())
+	hBad := NewDeliveryOrderHandler(&mockDeliveryOrderService{err: fmt.Errorf("invalid delivery status")}, nil, newDeliveryTestCache())
 	rec = httptest.NewRecorder()
 	hBad.ListDeliveryOrder(rec, httptest.NewRequest(http.MethodGet, "/delivery?status=invalid", nil))
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("ListDeliveryOrder invalid status = %d, want 400", rec.Code)
 	}
 
-	hErr := NewDeliveryOrderHandler(&mockDeliveryOrderService{err: fmt.Errorf("db error")}, newDeliveryTestCache())
+	hErr := NewDeliveryOrderHandler(&mockDeliveryOrderService{err: fmt.Errorf("db error")}, nil, newDeliveryTestCache())
 	rec = httptest.NewRecorder()
 	hErr.ListDeliveryOrder(rec, httptest.NewRequest(http.MethodGet, "/delivery", nil))
 	if rec.Code != http.StatusInternalServerError {
@@ -88,7 +88,7 @@ func TestListDeliveryOrderHandler(t *testing.T) {
 }
 
 func TestSearchDeliveryOrderHandler(t *testing.T) {
-	h := NewDeliveryOrderHandler(&mockDeliveryOrderService{}, newDeliveryTestCache())
+	h := NewDeliveryOrderHandler(&mockDeliveryOrderService{}, nil, newDeliveryTestCache())
 
 	rec := httptest.NewRecorder()
 	h.SearchDeliveryOrder(rec, getID(httptest.NewRequest(http.MethodGet, "/delivery/100", nil), "100"))
@@ -102,7 +102,7 @@ func TestSearchDeliveryOrderHandler(t *testing.T) {
 		t.Fatalf("SearchDeliveryOrder invalid status = %d, want 400", rec.Code)
 	}
 
-	hNotFound := NewDeliveryOrderHandler(&mockDeliveryOrderService{err: fmt.Errorf("not found: %w", pgx.ErrNoRows)}, newDeliveryTestCache())
+	hNotFound := NewDeliveryOrderHandler(&mockDeliveryOrderService{err: fmt.Errorf("not found: %w", pgx.ErrNoRows)}, nil, newDeliveryTestCache())
 	rec = httptest.NewRecorder()
 	hNotFound.SearchDeliveryOrder(rec, getID(httptest.NewRequest(http.MethodGet, "/delivery/999", nil), "999"))
 	if rec.Code != http.StatusNotFound {
@@ -111,7 +111,7 @@ func TestSearchDeliveryOrderHandler(t *testing.T) {
 }
 
 func TestCreateDeliveryOrderHandler(t *testing.T) {
-	h := NewDeliveryOrderHandler(&mockDeliveryOrderService{}, newDeliveryTestCache())
+	h := NewDeliveryOrderHandler(&mockDeliveryOrderService{}, nil, newDeliveryTestCache())
 
 	recForm := httptest.NewRecorder()
 	h.CreateDeliveryOrderForm(recForm, httptest.NewRequest(http.MethodGet, "/delivery/new", nil))
@@ -141,7 +141,7 @@ func TestCreateDeliveryOrderHandler(t *testing.T) {
 }
 
 func TestUpdateDeliveryOrderHandler(t *testing.T) {
-	h := NewDeliveryOrderHandler(&mockDeliveryOrderService{}, newDeliveryTestCache())
+	h := NewDeliveryOrderHandler(&mockDeliveryOrderService{}, nil, newDeliveryTestCache())
 
 	recForm := httptest.NewRecorder()
 	h.UpdateDeliveryOrderForm(recForm, getID(httptest.NewRequest(http.MethodGet, "/delivery/update/100", nil), "100"))
@@ -164,7 +164,7 @@ func TestUpdateDeliveryOrderHandler(t *testing.T) {
 		t.Fatalf("UpdateDeliveryOrder invalid id status = %d, want 400", rec.Code)
 	}
 
-	hNotFound := NewDeliveryOrderHandler(&mockDeliveryOrderService{err: fmt.Errorf("not found: %w", pgx.ErrNoRows)}, newDeliveryTestCache())
+	hNotFound := NewDeliveryOrderHandler(&mockDeliveryOrderService{err: fmt.Errorf("not found: %w", pgx.ErrNoRows)}, nil, newDeliveryTestCache())
 	notFoundReq := httptest.NewRequest(http.MethodPut, "/delivery/update/999", strings.NewReader(form.Encode()))
 	notFoundReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec = httptest.NewRecorder()
@@ -175,7 +175,7 @@ func TestUpdateDeliveryOrderHandler(t *testing.T) {
 }
 
 func TestCancelDeliveryOrderHandler(t *testing.T) {
-	h := NewDeliveryOrderHandler(&mockDeliveryOrderService{}, newDeliveryTestCache())
+	h := NewDeliveryOrderHandler(&mockDeliveryOrderService{}, nil, newDeliveryTestCache())
 
 	rec := httptest.NewRecorder()
 	h.CancelDeliveryOrder(rec, getID(httptest.NewRequest(http.MethodDelete, "/delivery/delete/100", nil), "100"))
@@ -192,7 +192,7 @@ func TestCancelDeliveryOrderHandler(t *testing.T) {
 		t.Fatalf("CancelDeliveryOrder invalid id status = %d, want 400", rec.Code)
 	}
 
-	hNotFound := NewDeliveryOrderHandler(&mockDeliveryOrderService{err: fmt.Errorf("not found: %w", pgx.ErrNoRows)}, newDeliveryTestCache())
+	hNotFound := NewDeliveryOrderHandler(&mockDeliveryOrderService{err: fmt.Errorf("not found: %w", pgx.ErrNoRows)}, nil, newDeliveryTestCache())
 	rec = httptest.NewRecorder()
 	hNotFound.CancelDeliveryOrder(rec, getID(httptest.NewRequest(http.MethodDelete, "/delivery/delete/999", nil), "999"))
 	if rec.Code != http.StatusNotFound {

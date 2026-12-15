@@ -120,7 +120,10 @@ func TestServiceCreateDeliveryOrder(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			mock := &mockDeliveryOrderStore{err: tc.storeErr}
-			svc := NewDeliveryOrderService(mock)
+			saleMock := &mockSaleStore{
+				sales: []models.Sale{{ID: 10, SaleType: "delivery", Status: "pending"}},
+			}
+			svc := NewDeliveryOrderService(mock, saleMock)
 
 			id, err := svc.CreateDeliveryOrder(context.Background(), tc.order)
 			if (err != nil) != tc.wantError {
@@ -175,7 +178,7 @@ func TestServiceSearchDeliveryOrder(t *testing.T) {
 				orders: []*models.Order{{ID: 5, DeliveryStatus: "pending"}},
 				err:    tc.storeErr,
 			}
-			svc := NewDeliveryOrderService(mock)
+			svc := NewDeliveryOrderService(mock, &mockSaleStore{})
 
 			order, err := svc.SearchDeliveryOrder(context.Background(), tc.id)
 			if (err != nil) != tc.wantError {
@@ -225,7 +228,7 @@ func TestServiceListDeliveryOrder(t *testing.T) {
 				orders: []*models.Order{{ID: 1, DeliveryStatus: "pending"}},
 				err:    tc.storeErr,
 			}
-			svc := NewDeliveryOrderService(mock)
+			svc := NewDeliveryOrderService(mock, &mockSaleStore{})
 
 			_, err := svc.ListDeliveryOrder(context.Background(), tc.statusFilter)
 			if (err != nil) != tc.wantError {
@@ -290,7 +293,10 @@ func TestServiceUpdateDeliveryOrder(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			mock := &mockDeliveryOrderStore{err: tc.storeErr}
-			svc := NewDeliveryOrderService(mock)
+			saleMock := &mockSaleStore{
+				sales: []models.Sale{{ID: 10, SaleType: "delivery", Status: "pending"}},
+			}
+			svc := NewDeliveryOrderService(mock, saleMock)
 
 			err := svc.UpdateDeliveryOrder(context.Background(), tc.order)
 			if (err != nil) != tc.wantError {
@@ -332,7 +338,10 @@ func TestServiceCancelDeliveryOrder(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			mock := &mockDeliveryOrderStore{err: tc.storeErr}
-			svc := NewDeliveryOrderService(mock)
+			saleMock := &mockSaleStore{
+				sales: []models.Sale{{ID: 10, SaleType: "delivery", Status: "pending"}},
+			}
+			svc := NewDeliveryOrderService(mock, saleMock)
 
 			err := svc.CancelDeliveryOrder(context.Background(), tc.id)
 			if (err != nil) != tc.wantError {

@@ -18,10 +18,14 @@ type DeliveryOrderService interface {
 
 type deliveryOrderService struct {
 	DeliveryOrderStore store.DeliveryOrderStore
+	SaleStore          store.SaleStore
 }
 
-func NewDeliveryOrderService(s store.DeliveryOrderStore) DeliveryOrderService {
-	return &deliveryOrderService{DeliveryOrderStore: s}
+func NewDeliveryOrderService(s store.DeliveryOrderStore, saleStore store.SaleStore) DeliveryOrderService {
+	return &deliveryOrderService{
+		DeliveryOrderStore: s,
+		SaleStore:          saleStore,
+	}
 }
 
 func isValidDeliveryStatus(status string) bool {
@@ -36,6 +40,17 @@ func isValidDeliveryStatus(status string) bool {
 func (s deliveryOrderService) CreateDeliveryOrder(ctx context.Context, dO *models.Order) (int, error) {
 	if dO == nil || dO.Sale.ID <= 0 {
 		return -1, fmt.Errorf("invalid sale_id: must be greater than 0")
+	}
+
+	sale, err := s.SaleStore.GetSaleByID(ctx, dO.Sale.ID)
+	if err != nil {
+		return -1, fmt.Errorf("invalid sale: %w", err)
+	}
+	if sale.SaleType != "delivery" {
+		return -1, fmt.Errorf("sale is not of type delivery")
+	}
+	if sale.Status == "cancelled" {
+		return -1, fmt.Errorf("cannot create delivery order for a cancelled sale")
 	}
 
 	if dO.DeliveryStatus == "" {
@@ -85,6 +100,10 @@ func (s deliveryOrderService) UpdateDeliveryOrder(ctx context.Context, dO *model
 
 	if !isValidDeliveryStatus(dO.DeliveryStatus) {
 		return fmt.Errorf("invalid delivery status: must be pending, in_transit, delivered, or cancelled")
+	}
+
+	if (dO.DeliveryStatus == "in_transit" || dO.DeliveryStatus == "delivered") && (dO.User == nil || dO.User.ID <= 0) {
+		return fmt.Errorf("a delivery driver is required when status is %s", dO.DeliveryStatus)
 	}
 
 	err := s.DeliveryOrderStore.UpdateDeliveryOrder(ctx, dO)

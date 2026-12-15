@@ -18,12 +18,13 @@
         </div>
 
         <div class="form-card-body-group">
-            <label for="user_id">ID del Repartidor (Opcional):</label>
-            <input type="number"
-                   id="user_id"
-                   name="user_id"
-                   min="1"
-                   placeholder="Ej: 2">
+            <label for="user_id">Repartidor (Opcional):</label>
+            <select id="user_id" name="user_id">
+                <option value="">Sin asignar</option>
+                {{ range .Drivers }}
+                <option value="{{ .ID }}">{{ .ID }} - {{ .FullName }}</option>
+                {{ end }}
+            </select>
         </div>
 
         <div class="form-card-body-actions">

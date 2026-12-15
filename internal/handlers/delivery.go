@@ -15,12 +15,30 @@ import (
 )
 
 type DeliveryOrderHandler struct {
-	Service service.DeliveryOrderService
-	Tmpl    tmpls.Cache
+	Service      service.DeliveryOrderService
+	UsersService service.UsersService
+	Tmpl         tmpls.Cache
 }
 
-func NewDeliveryOrderHandler(s service.DeliveryOrderService, t tmpls.Cache) *DeliveryOrderHandler {
-	return &DeliveryOrderHandler{Service: s, Tmpl: t}
+func NewDeliveryOrderHandler(s service.DeliveryOrderService, u service.UsersService, t tmpls.Cache) *DeliveryOrderHandler {
+	return &DeliveryOrderHandler{Service: s, UsersService: u, Tmpl: t}
+}
+
+func (h *DeliveryOrderHandler) getDeliveryDrivers(r *http.Request) ([]models.User, error) {
+	if h.UsersService == nil {
+		return nil, nil
+	}
+	users, err := h.UsersService.SearchAllUsers(r.Context())
+	if err != nil {
+		return nil, err
+	}
+	var drivers []models.User
+	for _, u := range users {
+		if u.IsDelivery {
+			drivers = append(drivers, u)
+		}
+	}
+	return drivers, nil
 }
 
 // GET /delivery/
@@ -122,7 +140,20 @@ func (h *DeliveryOrderHandler) CreateDeliveryOrder(w http.ResponseWriter, r *htt
 
 // GET /delivery/new
 func (h *DeliveryOrderHandler) CreateDeliveryOrderForm(w http.ResponseWriter, r *http.Request) {
-	h.Tmpl.Render(w, r, "delivery/newDelivery.html", nil)
+	drivers, err := h.getDeliveryDrivers(r)
+	if err != nil {
+		slog.Error("error loading delivery drivers", "error", err)
+		http.Error(w, "error al cargar los repartidores", http.StatusInternalServerError)
+		return
+	}
+
+	data := struct {
+		Drivers []models.User
+	}{
+		Drivers: drivers,
+	}
+
+	h.Tmpl.Render(w, r, "delivery/newDelivery.html", data)
 }
 
 // PUT /delivery/update/{id}
@@ -212,7 +243,22 @@ func (h *DeliveryOrderHandler) UpdateDeliveryOrderForm(w http.ResponseWriter, r 
 		return
 	}
 
-	h.Tmpl.Render(w, r, "delivery/updateDelivery.html", order)
+	drivers, err := h.getDeliveryDrivers(r)
+	if err != nil {
+		slog.Error("error loading delivery drivers", "error", err)
+		http.Error(w, "error al cargar los repartidores", http.StatusInternalServerError)
+		return
+	}
+
+	data := struct {
+		Order   *models.Order
+		Drivers []models.User
+	}{
+		Order:   order,
+		Drivers: drivers,
+	}
+
+	h.Tmpl.Render(w, r, "delivery/updateDelivery.html", data)
 }
 
 // DELETE /delivery/delete/{id}
