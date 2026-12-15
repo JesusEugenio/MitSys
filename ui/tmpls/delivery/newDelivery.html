@@ -1,40 +1,36 @@
 {{ define "content" }}
+<link rel="stylesheet" href="/static/css/deliveries.css">
 
-<h2>Registrar Nuevo Pedido a Domicilio</h2>
-
-<form hx-post="/delivery/new">
-    <div>
-        <label for="sale_id">ID de la Venta:</label><br>
-        <input type="number"
-               id="sale_id"
-               name="sale_id"
-               min="1"
-               required>
+<section class="form-card">
+    <div class="form-card-header">
+        <h2>Registrar Nuevo Pedido a Domicilio</h2>
     </div>
 
-    <br>
+    <form hx-post="/delivery/new" class="form-card-body">
+        <div class="form-card-body-group">
+            <label for="sale_id">ID de la Venta:</label>
+            <input type="number"
+                   id="sale_id"
+                   name="sale_id"
+                   min="1"
+                   placeholder="Ej: 4"
+                   required>
+        </div>
 
-    <div>
-        <label for="user_id">Repartidor (Opcional):</label><br>
-        <select id="user_id" name="user_id">
-            <option value="">Sin asignar</option>
-            {{ range .Drivers }}
-            <option value="{{ .ID }}">{{ .ID }} - {{ .FullName }}</option>
-            {{ end }}
-        </select>
-    </div>
+        <div class="form-card-body-group">
+            <label for="user_id">Repartidor (Opcional):</label>
+            <select id="user_id" name="user_id">
+                <option value="">Sin asignar</option>
+                {{ range .Drivers }}
+                <option value="{{ .ID }}">{{ .ID }} - {{ .FullName }}</option>
+                {{ end }}
+            </select>
+        </div>
 
-    <br>
-
-    <div>
-        <button type="submit">Guardar Pedido</button>
-        <button type="button"
-                hx-get="/delivery"
-                hx-target="#content"
-                hx-push-url="true">
-            Cancelar
-        </button>
-    </div>
-</form>
-
+        <div class="form-card-body-actions">
+            <a href="/delivery" class="btn btn-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">Guardar Pedido</button>
+        </div>
+    </form>
+</section>
 {{ end }}

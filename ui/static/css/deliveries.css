@@ -1,0 +1,61 @@
+.delivery-toolbar {
+    width: 100%;
+    max-width: 1000px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.delivery-toolbar label {
+    font-size: 16px;
+    font-weight: 600;
+    color: #15133c;
+}
+
+.delivery-toolbar select {
+    width: 100%;
+    max-width: 320px;
+    padding: 12px 16px;
+    font-size: 16px;
+    border: 2px solid #15133c;
+    border-radius: 9px;
+    background: white;
+}
+
+.form-card-body-group select {
+    background: #e6e6e6;
+    width: 100%;
+    padding: 15px 20px;
+    font-size: 19px;
+    border: 2px solid #3a3d42;
+    border-radius: 9px;
+}
+
+.detail-value {
+    background: white;
+    padding: 12px 16px;
+    font-size: 18px;
+    color: black;
+    border: 1px solid #15133c;
+    border-radius: 9px;
+}
+
+.btn-danger {
+    background-color: #e83e38;
+    color: white;
+}
+
+.btn-danger:hover {
+    background-color: #c94d2b;
+}
+
+.data-table td.actions-cell {
+    display: table-cell;
+    text-align: right;
+    vertical-align: middle;
+}
+
+.badge {
+    white-space: nowrap;
+}

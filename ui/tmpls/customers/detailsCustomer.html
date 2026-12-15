@@ -1,29 +1,36 @@
 {{ define "content" }}
+<link rel="stylesheet" href="/static/css/customers.css">
 
-<h2>Detalle del Cliente</h2>
+<section class="form-card">
+    <div class="form-card-header">
+        <h2>Detalles de Cliente</h2>
+    </div>
 
-<div>
-    <p><strong>ID:</strong> {{ .ID }}</p>
-    <p><strong>Nombre Completo:</strong> {{ .FullName }}</p>
-    <p><strong>Teléfono:</strong> {{ .Phone }}</p>
-    <p><strong>Dirección:</strong> {{ .Address }}</p>
-</div>
+    <div class="form-card-body">
+        <div class="form-card-body-group">
+            <label>ID:</label>
+            <div class="detail-value">#{{ .ID }}</div>
+        </div>
 
-<br>
+        <div class="form-card-body-group">
+            <label>Nombre del cliente:</label>
+            <div class="detail-value">{{ .FullName }}</div>
+        </div>
 
-<div>
-    <button type="button"
-            hx-get="/customers/update/{{ .ID }}"
-            hx-target="#content"
-            hx-push-url="true">
-            Editar Cliente
-    </button>
-    <button type="button"
-            hx-get="/customers"
-            hx-target="#content"
-            hx-push-url="true">
-            Volver al Directorio
-    </button>
-</div>
+        <div class="form-card-body-group">
+            <label>Dirección:</label>
+            <div class="detail-value">{{ .Address }}</div>
+        </div>
 
+        <div class="form-card-body-group">
+            <label>Teléfono:</label>
+            <div class="detail-value">{{ .Phone }}</div>
+        </div>
+
+        <div class="form-card-body-actions">
+            <a href="/customers" class="btn btn-secondary">Volver al Directorio</a>
+            <a href="/customers/update/{{ .ID }}" class="btn btn-primary">Editar Cliente</a>
+        </div>
+    </div>
+</section>
 {{ end }}
