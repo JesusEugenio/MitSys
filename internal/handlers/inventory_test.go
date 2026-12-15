@@ -138,10 +138,15 @@ func TestCreateProductHandler(t *testing.T) {
 	form := url.Values{"cut_name": {"Ternera"}, "price_per_kilo": {"190.00"}, "available_stock": {"98"}, "is_active": {"true"}}
 	req := httptest.NewRequest(http.MethodPost, "/inventory/new", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("HX-Request", "true")
 	rec := httptest.NewRecorder()
 	h.CreateProduct(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("CreateProduct status = %d, want 200", rec.Code)
+	}
+
+	if got := rec.Header().Get("HX-Redirect"); got != "/inventory/" {
+		t.Fatalf("CreateProduct HX-Redirect = %q, want %q", got, "/inventory/")
 	}
 
 	badReq := httptest.NewRequest(http.MethodPost, "/inventory/new", strings.NewReader(url.Values{"cut_name": {""}}.Encode()))
@@ -159,10 +164,15 @@ func TestUpdateProductHandler(t *testing.T) {
 	form := url.Values{"cut_name": {"Ternera"}, "price_per_kilo": {"190.00"}, "available_stock": {"98"}, "is_active": {"true"}}
 	putReq := httptest.NewRequest(http.MethodPut, "/inventory/update/100", strings.NewReader(form.Encode()))
 	putReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	putReq.Header.Set("HX-Request", "true")
 	rec := httptest.NewRecorder()
 	h.UpdateProduct(rec, getIDInventory(putReq, "100"))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("UpdateProduct status = %d, want 200", rec.Code)
+	}
+
+	if got := rec.Header().Get("HX-Redirect"); got != "/inventory/" {
+		t.Fatalf("UpdateProduct HX-Redirect = %q, want %q", got, "/inventory/")
 	}
 
 	rec = httptest.NewRecorder()
