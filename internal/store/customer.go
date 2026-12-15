@@ -2,9 +2,7 @@ package store
 
 import (
 	"context"
-	"database/sql"
 	"errors"
-	"fmt"
 
 	"github.com/JesusEugenio/MitSys/internal/models"
 	"github.com/jackc/pgx/v5"
@@ -36,7 +34,12 @@ func (s *customerStore) ListCustomers(ctx context.Context, search string) (*[]mo
 
 	rows, err := s.db.Query(ctx, query, search)
 	if err != nil {
-		return nil, fmt.Errorf("error listing customers: %w", err)
+		return nil, &DBError{
+			Operation: "ListCustomers",
+			Input:     search,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 	defer rows.Close()
 
@@ -44,11 +47,26 @@ func (s *customerStore) ListCustomers(ctx context.Context, search string) (*[]mo
 	for rows.Next() {
 		var c models.Customer
 		if err := rows.Scan(&c.ID, &c.FullName, &c.Address, &c.Phone); err != nil {
-			return nil, fmt.Errorf("error scanning customer: %w", err)
+			return nil, &DBError{
+				Operation: "ListCustomers",
+				Input:     search,
+				Err:       ErrInternal,
+				Cause:     err,
+			}
 		}
 		customers = append(customers, c)
 	}
-	return &customers, rows.Err()
+
+	if err := rows.Err(); err != nil {
+		return nil, &DBError{
+			Operation: "ListCustomers",
+			Input:     search,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
+	}
+
+	return &customers, nil
 }
 
 func (s *customerStore) GetCustomerByID(ctx context.Context, id int) (*models.Customer, error) {
@@ -60,10 +78,20 @@ func (s *customerStore) GetCustomerByID(ctx context.Context, id int) (*models.Cu
 	var c models.Customer
 	err := s.db.QueryRow(ctx, query, id).Scan(&c.ID, &c.FullName, &c.Address, &c.Phone)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) || errors.Is(err, sql.ErrNoRows) {
-			return nil, fmt.Errorf("client not found")
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, &DBError{
+				Operation: "GetCustomerByID",
+				Input:     id,
+				Err:       ErrNotFound,
+				Cause:     err,
+			}
 		}
-		return nil, fmt.Errorf("error getting customer: %w", err)
+		return nil, &DBError{
+			Operation: "GetCustomerByID",
+			Input:     id,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 	return &c, nil
 }
@@ -77,7 +105,12 @@ func (s *customerStore) CreateCustomer(ctx context.Context, c models.Customer) (
 	var id int
 	err := s.db.QueryRow(ctx, query, c.FullName, c.Address, c.Phone).Scan(&id)
 	if err != nil {
-		return nil, fmt.Errorf("error creating customer: %w", err)
+		return nil, &DBError{
+			Operation: "CreateCustomer",
+			Input:     c.FullName,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 	return &id, nil
 }
@@ -90,10 +123,19 @@ func (s *customerStore) UpdateCustomer(ctx context.Context, c models.Customer) e
 
 	res, err := s.db.Exec(ctx, query, c.FullName, c.Address, c.Phone, c.ID)
 	if err != nil {
-		return fmt.Errorf("error updating customer: %w", err)
+		return &DBError{
+			Operation: "UpdateCustomer",
+			Input:     c.ID,
+			Err:       ErrInternal,
+			Cause:     err,
+		}
 	}
 	if res.RowsAffected() == 0 {
-		return fmt.Errorf("client not found")
+		return &DBError{
+			Operation: "UpdateCustomer",
+			Input:     c.ID,
+			Err:       ErrNotFound,
+		}
 	}
 	return nil
 }
