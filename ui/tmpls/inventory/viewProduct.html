@@ -1,31 +1,45 @@
 {{ define "content" }}
 
+<link rel="stylesheet" href="/static/css/inventory/informationProduct.css">
+
 <h2>Informacion del Corte</h2>
 
 <br>
 
-<table id="product-table" border="1">
-    <thead>
-        <tr>
-            <th>ID</th>
-            <th>Nombre del Corte</th>
-            <th>Precio por Kilo</th>
-            <th>Stock Disponible (kg)</th>
-        </tr>
-    </thead>
-    <tBody>
-        <tr {{if .AvailableStock.IsZero }}style="color: red;" {{ end }}>
-            <td>{{ .ID }}</td>
-            <td>{{ .CutName }}</td>
-            <td>{{ .PricePerKilo }}</td>
-            <td>
-                {{ .AvailableStock }}
-                {{ if .AvailableStock.IsZero }} (Agotado) {{ end }}
-            </td>
-        </tr>
-    </tBody>
-</table>
+<div class="product-information">
+    <p><strong class="information-field">ID:</strong> {{ .ID }}</p>
+    <p><strong class="information-field">Nombre del corte:</strong> {{ .CutName }}</p>
+    <p><strong class="information-field">Precio por Kilo:</strong> {{ .PricePerKilo }}</p>
+    <p><strong class="information-field">Stock Disponible:</strong> 
+        {{ .AvailableStock }}
+        {{ if .AvailableStock.IsZero }} (Agotado) {{ end }}
+    </p>
+</div>
 
+<br>
 
+<div class="buttons">
+    <button type="button"
+            hx-get="/inventory/update/{{ .ID }}"
+            hx-target="#content"
+            hx-push-url="true"
+            class="edit-button">
+        Editar Producto
+    </button>
+    <button type="button"
+            hx-get="/inventory/delete/{{ .ID }}"
+            hx-target="#content"
+            hx-push-url="true"
+            class="delete-button">
+        Eliminar Producto
+    </button>
+    <button type="button"
+            hx-get="/inventory/"
+            hx-target="#content"
+            hx-push-url="true"
+            class="return-button">
+        Volver al Inventario
+    </button>
+</div>
 
 {{ end }}

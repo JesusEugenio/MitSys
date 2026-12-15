@@ -1,16 +1,31 @@
 {{ define "content" }}
 
-<form hx-post="/inventory/new" >
-    <label for="cut_name">Nombre del corte:</label>
-    <input type="text" id="cut_name" name="cut_name" required>
+<section class="form-card">
+    <div class="form-card-header">
+        <h2>Crear Nuevo Corte</h2>
+    </div>
 
-    <label for="price_per_kilo">Precio por kilo:</label>
-    <input type="text" id="price_per_kilo" name="price_per_kilo" required>
+    <form hx-post="/inventory/new" class="form-card-body">
+        <div class="form-card-body-group">
+            <label for="cut_name">Nombre del corte:</label>
+            <input type="text" id="cut_name" name="cut_name" required>
+        </div>
 
-    <label for="available_stock">Stock disponlible:</label>
-    <input type="text" id="available_stock" name="available_stock" required>
+        <div class="form-card-body-group">
+            <label for="price_per_kilo">Precio por kilo:</label>
+            <input type="text" id="price_per_kilo" name="price_per_kilo" required>
+        </div>
 
-    <button type="submit">Crear Producto</button>
-</form>
+        <div class="form-card-body-group">
+            <label for="available_stock">Stock disponlible:</label>
+            <input type="text" id="available_stock" name="available_stock" required>
+        </div>
+
+        <div class="form-card-body-actions">
+            <a href="/inventory/" class="btn btn-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">Crear Producto</button>
+        </div>
+    </form>
+</section>
 
 {{ end }}
