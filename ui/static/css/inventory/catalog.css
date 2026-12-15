@@ -1,8 +1,11 @@
 .product-search{
     display: flex;
     flex-direction: column;
+    justify-content: flex-start;
     gap: 8px;
     max-width: 620px;
+    margin-left: 250px;
+    margin-right: auto;
     margin-bottom: 20px;
     border: none;   
 }
