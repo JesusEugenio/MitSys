@@ -14,6 +14,7 @@
     <ul class="nav-links">
         <li><a href="/inventory">Inventario</a></li>
         <li><a href="/sale">Ventas</a></li>
+        <li><a href="/customers">Clientes</a></li>
         <li><a href="/delivery">Entregas</a></li>
         <li><a href="/users">Usuarios</a></li>
     </ul>
@@ -23,7 +24,11 @@
     </form>
 </nav>
 
-    <main id="content">{{ template "content" . }}</main>
+    <main id="content">
+        <div id="error-box" class="error-box"></div>
+        {{ template "content" . }}
+    </main>
 
+    <script src="/static/js/errors.js"></script>
 </body>
 </html>
