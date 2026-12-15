@@ -1,0 +1,83 @@
+{{ define "content" }}
+
+<h2>Pedidos a Domicilio</h2>
+
+<div>
+    <label for="status">Filtrar por estado:</label>
+    <select id="status"
+            name="status"
+            hx-get="/delivery"
+            hx-trigger="change"
+            hx-target="#delivery-table"
+            hx-select="#delivery-table"
+            hx-swap="outerHTML">
+        <option value="">Todos</option>
+        <option value="pending">Pendiente (pending)</option>
+        <option value="in_transit">En camino (in_transit)</option>
+        <option value="delivered">Entregado (delivered)</option>
+        <option value="cancelled">Cancelado (cancelled)</option>
+    </select>
+</div>
+
+<br>
+
+<table id="delivery-table" border="1">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>ID Venta</th>
+            <th>Cliente</th>
+            <th>Teléfono</th>
+            <th>Dirección</th>
+            <th>Total</th>
+            <th>Repartidor</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{ range . }}
+        <tr>
+            <td>{{ .ID }}</td>
+            <td>{{ .Sale.ID }}</td>
+            <td>{{ .Sale.Customer.FullName }}</td>
+            <td>{{ .Sale.Customer.Phone }}</td>
+            <td>{{ .Sale.Customer.Address }}</td>
+            <td>${{ .Sale.TotalAmount }}</td>
+            <td>
+                {{ if .User }}
+                    {{ .User.FullName }}
+                {{ else }}
+                    Sin asignar
+                {{ end }}
+            </td>
+            <td>{{ .DeliveryStatus }}</td>
+            <td>
+                <button type="button"
+                        hx-get="/delivery/{{ .ID }}"
+                        hx-target="#content"
+                        hx-push-url="true">
+                    Ver
+                </button>
+            </td>
+        </tr>
+        {{ else }}
+        <tr>
+            <td colspan="9">No se encontraron pedidos a domicilio registrados.</td>
+        </tr>
+        {{ end }}
+    </tbody>
+</table>
+
+<br>
+
+<div>
+    <button type="button"
+            hx-get="/delivery/new"
+            hx-target="#content"
+            hx-push-url="true">
+        Registrar Nuevo Pedido
+    </button>
+</div>
+
+{{ end }}

@@ -1,0 +1,50 @@
+{{ define "content" }}
+<div class="list-header">
+        <h2>Usuarios</h2>
+        <a href="/users/new" class="btn btn-primary">+ Nuevo Usuario</a>
+</div>
+<section class="table-card">
+
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Correo</th>
+                    <th>Roles</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {{ range . }}
+                <tr>
+                    <td class="text-muted">#{{ .ID }}</td>
+                    <td class="font-medium">{{ .FullName }}</td>
+                    <td>{{ .Email }}</td>
+                    <td>
+                        <div class="badges">
+                            {{ if .IsAdmin }}<span class="badge badge-admin">Admin</span>{{ end }}
+                            {{ if .IsCashier }}<span class="badge badge-cashier">Cajero</span>{{ end }}
+                            {{ if .IsDelivery }}<span class="badge badge-delivery">Repartidor</span>{{ end }}
+                            {{ if and (not .IsAdmin) (not .IsCashier) (not .IsDelivery) }}
+                                <span class="badge badge-none">Sin rol</span>
+                            {{ end }}
+                        </div>
+                    </td>
+                    <td class="actions-cell">
+                        <a href="/users/update/{{ .ID }}" class="btn btn-sm btn-secondary">Editar</a>
+                    </td>
+                </tr>
+                {{ else }}
+                <tr>
+                    <td colspan="5" class="empty-state">
+                        No hay usuarios registrados todavía.
+                    </td>
+                </tr>
+                {{ end }}
+            </tbody>
+        </table>
+    </div>
+</section>
+{{ end }}

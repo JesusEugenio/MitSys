@@ -1,0 +1,33 @@
+{{ define "content" }}
+
+<h2>Registrar Nueva Venta</h2>
+
+<form hx-post="/sale/new">
+    <label for="total_amount">Monto total ($):</label>
+    <input type="number" id="total_amount" name="total_amount" step="0.01" min="0.01" required>
+
+    <label for="sale_type">Tipo de venta:</label>
+    <select id="sale_type" name="sale_type" required>
+        <option value="in_store">Mostrador (in_store)</option>
+        <option value="delivery">Domicilio (delivery)</option>
+    </select>
+
+    <label for="status">Estatus:</label>
+    <select id="status" name="status" required>
+        <option value="paid">Pagada (paid)</option>
+        <option value="pending">Pendiente (pending)</option>
+    </select>
+
+    <label for="user_id">ID Usuario (opcional):</label>
+    <input type="number" id="user_id" name="user_id" min="1">
+
+    <label for="customer_id">ID Cliente (opcional):</label>
+    <input type="number" id="customer_id" name="customer_id" min="1">
+
+    <button type="submit">Guardar Venta</button>
+</form>
+
+<br>
+<a href="/sale/">Volver al historial</a>
+
+{{ end }}

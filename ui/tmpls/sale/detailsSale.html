@@ -1,0 +1,18 @@
+{{ define "content" }}
+
+<h2>Recibo de Venta #{{ .ID }}</h2>
+
+<ul>
+    <li><strong>Folio:</strong> {{ .ID }}</li>
+    <li><strong>Fecha:</strong> {{ .CreatedAt.Format "2006-01-02 15:04" }}</li>
+    <li><strong>Total:</strong> ${{ .TotalAmount }}</li>
+    <li><strong>Tipo de venta:</strong> {{ .SaleType }}</li>
+    <li><strong>Estatus:</strong> {{ .Status }}</li>
+    <li><strong>ID Cajero:</strong> {{ if .User.ID }}{{ .User.ID }}{{ else }}N/A{{ end }}</li>
+    <li><strong>ID Cliente:</strong> {{ if .Customer.ID }}{{ .Customer.ID }}{{ else }}Mostrador{{ end }}</li>
+</ul>
+
+<button type="button" onclick="window.print()">Imprimir Recibo</button>
+<a href="/sale/">Volver al historial</a>
+
+{{ end }}

@@ -1,0 +1,51 @@
+{{ define "content" }}
+
+<h2>Registrar Nuevo Cliente</h2>
+
+<form hx-post="/customers/new">
+    <div>
+        <label for="full_name">Nombre Completo:</label><br>
+        <input type="text"
+               id="full_name"
+               name="full_name"
+               maxlength="60"
+               required>
+    </div>
+
+    <br>
+
+    <div>
+        <label for="phone">Teléfono:</label><br>
+        <input type="text"
+               id="phone"
+               name="phone"
+               maxlength="20"
+               required>
+    </div>
+
+    <br>
+
+    <div>
+        <label for="address">Dirección:</label><br>
+        <textarea id="address"
+                  name="address"
+                  rows="3"
+                  cols="40"
+                  maxlength="255"
+                  required></textarea>
+    </div>
+
+    <br>
+
+    <div>
+        <button type="submit">Guardar Cliente</button>
+        <button type="button"
+                hx-get="/customers"
+                hx-target="#content"
+                hx-push-url="true">
+                Cancelar
+        </button>
+    </div>
+</form>
+
+{{ end }}

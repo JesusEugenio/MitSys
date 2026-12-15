@@ -1,0 +1,69 @@
+{{ define "content" }}
+
+<h2>Historial de Ventas</h2>
+
+<div>
+    <a href="/sale/new">Nueva Venta</a>
+</div>
+
+<br>
+
+<form hx-get="/sale/"
+      hx-trigger="change"
+      hx-target="#sales-table"
+      hx-select="#sales-table"
+      hx-swap="outerHTML">
+    <label for="status">Estatus:</label>
+    <select id="status" name="status">
+        <option value="">Todos</option>
+        <option value="paid">Pagada (paid)</option>
+        <option value="pending">Pendiente (pending)</option>
+        <option value="cancelled">Cancelada (cancelled)</option>
+    </select>
+
+    <label for="date">Fecha:</label>
+    <input type="date" id="date" name="date">
+</form>
+
+<br>
+
+<table id="sales-table" border="1">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Fecha</th>
+            <th>Total ($)</th>
+            <th>Tipo</th>
+            <th>Estatus</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{ range . }}
+        <tr>
+            <td>{{ .ID }}</td>
+            <td>{{ .CreatedAt.Format "2006-01-02 15:04" }}</td>
+            <td>${{ .TotalAmount }}</td>
+            <td>{{ .SaleType }}</td>
+            <td>{{ .Status }}</td>
+            <td>
+                <a href="/sale/{{ .ID }}">Ver recibo</a> |
+                <a href="/sale/update/{{ .ID }}">Editar</a>
+                {{ if ne .Status "cancelled" }}
+                | <button type="button"
+                          hx-delete="/sale/delete/{{ .ID }}"
+                          hx-confirm="¿Seguro que deseas cancelar esta venta?">
+                    Cancelar
+                  </button>
+                {{ end }}
+            </td>
+        </tr>
+        {{ else }}
+        <tr>
+            <td colspan="6">No se encontraron ventas registradas.</td>
+        </tr>
+        {{ end }}
+    </tbody>
+</table>
+
+{{ end }}
