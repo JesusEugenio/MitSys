@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/JesusEugenio/MitSys/internal/htmx"
@@ -19,7 +20,12 @@ func RequireAuth(next http.Handler) http.Handler {
 			htmx.Redirect(w, r, "/login")
 			return
 		}
-
+		ctx := r.Context()
+		ctx = context.WithValue(ctx,UserIDKey,session.Values[UserIDKey])
+		ctx = context.WithValue(ctx,UserNameKey,session.Values[UserNameKey])
+		ctx = context.WithValue(ctx,UserIsAdminKey,session.Values[UserIsAdminKey])
+		ctx = context.WithValue(ctx,UserIsCashierKey,session.Values[UserIsCashierKey])
+		ctx = context.WithValue(ctx,UserIsDeliveryKey,session.Values[UserIsDeliveryKey])
 		next.ServeHTTP(w, r)
 	})
 }

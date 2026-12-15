@@ -52,12 +52,18 @@ func (s *Server) Setup() *chi.Mux {
 		r.Use(auth.RequireAuth)
 
 		r.Get("/", s.homeHandler.Home)
-		r.Mount("/inventory", s.inventoryRoutes())
-		r.Mount("/sale", s.saleRoutes())
-		r.Mount("/customers", s.customerRoutes())
 		r.Mount("/delivery", s.deliveryOrderRoutes())
-		r.Mount("/users", s.UsersRoutes())
-	})
+		r.Group(func(r chi.Router){
+			r.Use(auth.RequireRole(auth.UserIsAdminKey))
+			r.Mount("/users", s.UsersRoutes())
+		})	
 
+		r.Group(func(r chi.Router){
+			r.Use(auth.RequireRole(auth.UserIsAdminKey, auth.UserIsCashierKey))
+			r.Mount("/inventory", s.inventoryRoutes())
+			r.Mount("/sale", s.saleRoutes())
+			r.Mount("/customers", s.customerRoutes())
+		})
+	})
 	return s.router
 }
