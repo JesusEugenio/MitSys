@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -16,10 +17,11 @@ import (
 type CustomerHandler struct {
 	Service service.CustomerService
 	Tmpl    tmpls.Cache
+	Logger  *slog.Logger
 }
 
-func NewCustomerHandler(s service.CustomerService, t tmpls.Cache) *CustomerHandler {
-	return &CustomerHandler{Service: s, Tmpl: t}
+func NewCustomerHandler(s service.CustomerService, t tmpls.Cache, logger *slog.Logger) *CustomerHandler {
+	return &CustomerHandler{Service: s, Tmpl: t, Logger: logger}
 }
 
 func (h *CustomerHandler) GetCustomerByID(w http.ResponseWriter, r *http.Request) {
@@ -37,11 +39,17 @@ func (h *CustomerHandler) GetCustomerByID(w http.ResponseWriter, r *http.Request
 
 	customer, err := h.Service.GetCustomerByID(r.Context(), id)
 	if err != nil {
-		slog.Error("error getting customer details", "id", id, "error", err)
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		switch {
+		case errors.Is(err, service.ErrCustomerNotFound):
+			http.Error(w, "cliente no encontrado", http.StatusBadRequest)
+		default:
+			h.Logger.ErrorContext(r.Context(), "failed to get customer details", "id", id, "err", err)
+			http.Error(w, "error al obtener los detalles del cliente", http.StatusInternalServerError)
+		}
 		return
 	}
 
+	h.Logger.InfoContext(r.Context(), "get customer details", "id", id)
 	h.Tmpl.Render(w, r, "customers/detailsCustomer.html", customer)
 }
 
@@ -50,11 +58,12 @@ func (h *CustomerHandler) ListCustomers(w http.ResponseWriter, r *http.Request) 
 
 	customers, err := h.Service.ListCustomers(r.Context(), search)
 	if err != nil {
-		slog.Error("error listing customers", "error", err)
+		h.Logger.ErrorContext(r.Context(), "failed to list customers", "err", err)
 		http.Error(w, "error al consultar el directorio de clientes", http.StatusInternalServerError)
 		return
 	}
 
+	h.Logger.InfoContext(r.Context(), "get customers list")
 	h.Tmpl.Render(w, r, "customers/customers.html", customers)
 }
 
@@ -104,16 +113,29 @@ func (h *CustomerHandler) CreateCustomer(w http.ResponseWriter, r *http.Request)
 
 	_, err = h.Service.CreateCustomer(r.Context(), newCustomer)
 	if err != nil {
-		slog.Error("error creating customer", "error", err)
-		http.Error(w, "error al registrar el cliente", http.StatusInternalServerError)
+		switch {
+		case errors.Is(err, service.ErrInvalidCustomerData):
+			http.Error(w, "todos los campos son obligatorios", http.StatusBadRequest)
+		case errors.Is(err, service.ErrCustomerFullNameTooLong):
+			http.Error(w, "el nombre completo no puede exceder los 60 caracteres", http.StatusBadRequest)
+		case errors.Is(err, service.ErrCustomerAddressTooLong):
+			http.Error(w, "la dirección no puede exceder los 255 caracteres", http.StatusBadRequest)
+		case errors.Is(err, service.ErrCustomerPhoneTooLong):
+			http.Error(w, "el teléfono no puede exceder los 20 caracteres", http.StatusBadRequest)
+		default:
+			h.Logger.ErrorContext(r.Context(), "failed to create customer", "err", err)
+			http.Error(w, "error al registrar el cliente", http.StatusInternalServerError)
+		}
 		return
 	}
 
+	h.Logger.InfoContext(r.Context(), "customer created correctly", "full_name", newCustomer.FullName)
 	w.Header().Set("HX-Redirect", "/customers")
 	w.WriteHeader(http.StatusOK)
 }
 
 func (h *CustomerHandler) CreateCustomerForm(w http.ResponseWriter, r *http.Request) {
+	h.Logger.InfoContext(r.Context(), "get in create customer form")
 	h.Tmpl.Render(w, r, "customers/newCustomer.html", nil)
 }
 
@@ -176,11 +198,25 @@ func (h *CustomerHandler) UpdateCustomer(w http.ResponseWriter, r *http.Request)
 
 	err = h.Service.UpdateCustomer(r.Context(), updatedCustomer)
 	if err != nil {
-		slog.Error("error updating customer", "id", id, "error", err)
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		switch {
+		case errors.Is(err, service.ErrCustomerNotFound):
+			http.Error(w, "cliente no encontrado", http.StatusBadRequest)
+		case errors.Is(err, service.ErrInvalidCustomerData):
+			http.Error(w, "todos los campos son obligatorios", http.StatusBadRequest)
+		case errors.Is(err, service.ErrCustomerFullNameTooLong):
+			http.Error(w, "el nombre completo no puede exceder los 60 caracteres", http.StatusBadRequest)
+		case errors.Is(err, service.ErrCustomerAddressTooLong):
+			http.Error(w, "la dirección no puede exceder los 255 caracteres", http.StatusBadRequest)
+		case errors.Is(err, service.ErrCustomerPhoneTooLong):
+			http.Error(w, "el teléfono no puede exceder los 20 caracteres", http.StatusBadRequest)
+		default:
+			h.Logger.ErrorContext(r.Context(), "failed to update customer", "id", id, "err", err)
+			http.Error(w, "error al actualizar el cliente", http.StatusInternalServerError)
+		}
 		return
 	}
 
+	h.Logger.InfoContext(r.Context(), "customer updated correctly", "id", updatedCustomer.ID, "full_name", updatedCustomer.FullName)
 	w.Header().Set("HX-Redirect", "/customers")
 	w.WriteHeader(http.StatusOK)
 }
@@ -200,10 +236,16 @@ func (h *CustomerHandler) UpdateCustomerForm(w http.ResponseWriter, r *http.Requ
 
 	customer, err := h.Service.GetCustomerByID(r.Context(), id)
 	if err != nil {
-		slog.Error("error getting customer for update form", "id", id, "error", err)
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		switch {
+		case errors.Is(err, service.ErrCustomerNotFound):
+			http.Error(w, "cliente no encontrado", http.StatusBadRequest)
+		default:
+			h.Logger.ErrorContext(r.Context(), "failed to get customer for update form", "id", id, "err", err)
+			http.Error(w, "error al cargar el formulario de edición del cliente", http.StatusInternalServerError)
+		}
 		return
 	}
 
+	h.Logger.InfoContext(r.Context(), "get in update customer form", "id", id)
 	h.Tmpl.Render(w, r, "customers/updateCustomer.html", customer)
 }

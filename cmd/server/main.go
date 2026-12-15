@@ -86,7 +86,7 @@ func run(ctx context.Context) error {
 
 	CustomerStore := store.NewCustomerStore(pool)
 	CustomerService := service.NewCustomerService(CustomerStore)
-	CustomerHandler := handlers.NewCustomerHandler(CustomerService, tmplCache)
+	CustomerHandler := handlers.NewCustomerHandler(CustomerService, tmplCache, logger)
 
 	DeliveryOrderStore := store.NewDeliveryOrder(pool)
 	DeliveryOrderService := service.NewDeliveryOrderService(DeliveryOrderStore)
