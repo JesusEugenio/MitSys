@@ -41,3 +41,12 @@
     border-radius: 9px;
     resize: vertical;
 }
+
+.detail-value {
+    background: white;
+    padding: 12px 16px;
+    font-size: 18px;
+    color: black;
+    border: 1px solid #15133c;
+    border-radius: 9px;
+}
