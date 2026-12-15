@@ -80,17 +80,17 @@ func run(ctx context.Context) error {
 	AuthService := service.NewAuthService(UsersStore)
 	AuthHandler := handlers.NewAuthHandler(AuthService, session, tmplCache)
 
-	SaleStore := store.NewSaleStore(pool)
-	SaleService := service.NewSaleService(SaleStore)
-	SaleHandler := handlers.NewSaleHandler(SaleService, tmplCache)
-
 	CustomerStore := store.NewCustomerStore(pool)
 	CustomerService := service.NewCustomerService(CustomerStore)
 	CustomerHandler := handlers.NewCustomerHandler(CustomerService, tmplCache)
 
+	SaleStore := store.NewSaleStore(pool)
+	SaleService := service.NewSaleService(SaleStore, CustomerStore)
+	SaleHandler := handlers.NewSaleHandler(SaleService, InventoryService, CustomerService, tmplCache)
+
 	DeliveryOrderStore := store.NewDeliveryOrder(pool)
-	DeliveryOrderService := service.NewDeliveryOrderService(DeliveryOrderStore)
-	DeliveryOrderHandler := handlers.NewDeliveryOrderHandler(DeliveryOrderService, tmplCache)
+	DeliveryOrderService := service.NewDeliveryOrderService(DeliveryOrderStore, SaleStore)
+	DeliveryOrderHandler := handlers.NewDeliveryOrderHandler(DeliveryOrderService, UsersService, tmplCache)
 
 	routerServer := router.NewServer(InventoryHandler, SaleHandler, CustomerHandler, DeliveryOrderHandler, UsersHandler, AuthHandler)
 	r := routerServer.Setup()
