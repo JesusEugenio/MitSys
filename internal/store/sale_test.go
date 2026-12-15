@@ -12,54 +12,46 @@ import (
 
 func TestCreateSale(t *testing.T) {
 	testCases := []struct {
-		name      string
-		sale      models.Sale
-		wantError bool
+		name       string
+		weightSold decimal.Decimal
+		status     string
+		saleType   string
+		wantError  bool
 	}{
 		{
-			name: "success | create in_store sale",
-			sale: models.Sale{
-				TotalAmount: decimal.NewFromFloat(185.50),
-				Status:      "paid",
-				SaleType:    "in_store",
-			},
-			wantError: false,
+			name:       "success | create in_store sale",
+			weightSold: decimal.NewFromFloat(2.0),
+			status:     "paid",
+			saleType:   "in_store",
+			wantError:  false,
 		},
 		{
-			name: "success | create delivery sale",
-			sale: models.Sale{
-				TotalAmount: decimal.NewFromFloat(320.00),
-				Status:      "pending",
-				SaleType:    "delivery",
-			},
-			wantError: false,
+			name:       "success | create delivery sale",
+			weightSold: decimal.NewFromFloat(1.5),
+			status:     "pending",
+			saleType:   "delivery",
+			wantError:  false,
 		},
 		{
-			name: "error | not correct number in TotalAmount",
-			sale: models.Sale{
-				TotalAmount: decimal.NewFromFloat(2132123492083213.12),
-				Status:      "paid",
-				SaleType:    "in_store",
-			},
-			wantError: true,
+			name:       "error | insufficient stock",
+			weightSold: decimal.NewFromFloat(20.0),
+			status:     "paid",
+			saleType:   "in_store",
+			wantError:  true,
 		},
 		{
-			name: "error | invalid status violates check constraint",
-			sale: models.Sale{
-				TotalAmount: decimal.NewFromFloat(100.00),
-				Status:      "invalid_status",
-				SaleType:    "in_store",
-			},
-			wantError: true,
+			name:       "error | invalid status violates check constraint",
+			weightSold: decimal.NewFromFloat(1.0),
+			status:     "invalid_status",
+			saleType:   "in_store",
+			wantError:  true,
 		},
 		{
-			name: "error | invalid sale_type violates check constraint",
-			sale: models.Sale{
-				TotalAmount: decimal.NewFromFloat(100.00),
-				Status:      "paid",
-				SaleType:    "online",
-			},
-			wantError: true,
+			name:       "error | invalid sale_type violates check constraint",
+			weightSold: decimal.NewFromFloat(1.0),
+			status:     "paid",
+			saleType:   "online",
+			wantError:  true,
 		},
 	}
 
@@ -76,8 +68,29 @@ func TestCreateSale(t *testing.T) {
 				}
 			})
 
+			invStore := NewInventory(tx)
+			productID, err := invStore.CreateProduct(context.Background(), models.Product{
+				CutName:        "Arrachera Test",
+				PricePerKilo:   decimal.NewFromFloat(200.00),
+				AvailableStock: decimal.NewFromFloat(10.0),
+			})
+			if err != nil {
+				t.Fatalf("error seeding product: %v", err)
+			}
+
+			sale := models.Sale{
+				Status:   tc.status,
+				SaleType: tc.saleType,
+				SaleProducts: []models.SaleProduct{
+					{
+						Product:    models.Product{ID: productID},
+						WeightSold: tc.weightSold,
+					},
+				},
+			}
+
 			store := NewSaleStore(tx)
-			id, err := store.CreateSale(context.Background(), tc.sale)
+			id, err := store.CreateSale(context.Background(), sale)
 
 			if (err != nil) != tc.wantError {
 				t.Fatalf("CreateSale() error = %v, wantErr = %v", err, tc.wantError)
@@ -259,12 +272,7 @@ func TestUpdateSale(t *testing.T) {
 			}
 
 			store := NewSaleStore(tx)
-			err = store.UpdateSale(context.Background(), models.Sale{
-				ID:          tc.id,
-				TotalAmount: decimal.NewFromFloat(225.75),
-				Status:      "paid",
-				SaleType:    "delivery",
-			})
+			err = store.UpdateSaleStatus(context.Background(), tc.id, "paid")
 
 			if (err != nil) != tc.wantError {
 				t.Fatalf("UpdateSale() error = %v, wantErr = %v", err, tc.wantError)
@@ -274,8 +282,6 @@ func TestUpdateSale(t *testing.T) {
 }
 
 func TestCancelSale(t *testing.T) {
-	createdAt := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
-
 	testCases := []struct {
 		name      string
 		seed      bool
@@ -283,9 +289,8 @@ func TestCancelSale(t *testing.T) {
 		wantError bool
 	}{
 		{
-			name:      "success | soft cancel existing sale",
+			name:      "success | soft cancel existing sale and restore stock",
 			seed:      true,
-			id:        400,
 			wantError: false,
 		},
 		{
@@ -309,18 +314,41 @@ func TestCancelSale(t *testing.T) {
 				}
 			})
 
+			store := NewSaleStore(tx)
+			invStore := NewInventory(tx)
+			saleID := tc.id
+			var productID int
+
 			if tc.seed {
-				seedSale(t, tx, tc.id, decimal.NewFromFloat(180.00), "paid", "in_store", createdAt)
+				productID, err = invStore.CreateProduct(context.Background(), models.Product{
+					CutName:        "Costilla Test",
+					PricePerKilo:   decimal.NewFromFloat(180.00),
+					AvailableStock: decimal.NewFromFloat(10.0),
+				})
+				if err != nil {
+					t.Fatalf("error seeding product: %v", err)
+				}
+
+				createdID, err := store.CreateSale(context.Background(), models.Sale{
+					Status:   "paid",
+					SaleType: "in_store",
+					SaleProducts: []models.SaleProduct{
+						{Product: models.Product{ID: productID}, WeightSold: decimal.NewFromFloat(2.0)},
+					},
+				})
+				if err != nil {
+					t.Fatalf("error creating sale for cancel test: %v", err)
+				}
+				saleID = *createdID
 			}
 
-			store := NewSaleStore(tx)
-			err = store.CancelSale(context.Background(), tc.id)
+			err = store.CancelSale(context.Background(), saleID)
 			if (err != nil) != tc.wantError {
 				t.Fatalf("CancelSale() error = %v, wantErr = %v", err, tc.wantError)
 			}
 
 			if !tc.wantError {
-				sale, err := store.GetSaleByID(context.Background(), tc.id)
+				sale, err := store.GetSaleByID(context.Background(), saleID)
 				if err != nil {
 					t.Fatalf("GetSaleByID() after cancel unexpected error: %v", err)
 				}
