@@ -3,9 +3,6 @@
 <h2>Registrar Nueva Venta</h2>
 
 <form hx-post="/sale/new">
-    <label for="total_amount">Monto total ($):</label>
-    <input type="number" id="total_amount" name="total_amount" step="0.01" min="0.01" required>
-
     <label for="sale_type">Tipo de venta:</label>
     <select id="sale_type" name="sale_type" required>
         <option value="in_store">Mostrador (in_store)</option>
@@ -18,14 +15,42 @@
         <option value="pending">Pendiente (pending)</option>
     </select>
 
-    <label for="user_id">ID Usuario (opcional):</label>
-    <input type="number" id="user_id" name="user_id" min="1">
+    <label for="customer_id">Cliente:</label>
+    <select id="customer_id" name="customer_id">
+        <option value="">Mostrador (sin cliente)</option>
+        {{ range .Customers }}
+        <option value="{{ .ID }}">{{ .FullName }} ({{ .Phone }})</option>
+        {{ end }}
+    </select>
 
-    <label for="customer_id">ID Cliente (opcional):</label>
-    <input type="number" id="customer_id" name="customer_id" min="1">
+    <h3>Productos</h3>
+    <div id="products-list">
+        <div class="product-row">
+            <select name="product_id" required>
+                <option value="">Selecciona un corte</option>
+                {{ range .Products }}
+                <option value="{{ .ID }}">{{ .CutName }} - ${{ .PricePerKilo }}/kg (Stock: {{ .AvailableStock }} kg)</option>
+                {{ end }}
+            </select>
+            <input type="number" name="weight_sold" step="0.001" min="0.001" placeholder="Peso (kg)" required>
+        </div>
+    </div>
 
+    <button type="button" onclick="addProductRow()">Agregar otro producto</button>
+    <br><br>
     <button type="submit">Guardar Venta</button>
 </form>
+
+<script>
+function addProductRow() {
+    var list = document.getElementById("products-list");
+    var firstRow = list.querySelector(".product-row");
+    var newRow = firstRow.cloneNode(true);
+    newRow.querySelector("select").value = "";
+    newRow.querySelector("input").value = "";
+    list.appendChild(newRow);
+}
+</script>
 
 <br>
 <a href="/sale/">Volver al historial</a>

@@ -138,20 +138,33 @@ func (s *deliveryOrderStore) ListDeliveryOrder(ctx context.Context, status strin
 
 // Actualizar PUT /delivery/update/{id}
 func (s *deliveryOrderStore) UpdateDeliveryOrder(ctx context.Context, dO *models.Order) error {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("error starting delivery update transaction: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
 	var driverId *int
 	if dO.User != nil && dO.User.ID > 0 {
 		driverId = &dO.User.ID
 	}
 
-	query := `UPDATE delivery_orders SET user_id=$1, delivery_status = $2 WHERE id=$3`
-
-	cmdTag, err := s.db.Exec(ctx, query, driverId, dO.DeliveryStatus, dO.ID)
-
+	var saleID int
+	query := `UPDATE delivery_orders SET user_id=$1, delivery_status = $2 WHERE id=$3 RETURNING sale_id`
+	err = tx.QueryRow(ctx, query, driverId, dO.DeliveryStatus, dO.ID).Scan(&saleID)
 	if err != nil {
 		return fmt.Errorf("error updating delivery order: %w", err)
 	}
-	if cmdTag.RowsAffected() == 0 { //Si no se modifico nada
-		return pgx.ErrNoRows
+
+	if dO.DeliveryStatus == "delivered" {
+		_, err = tx.Exec(ctx, `UPDATE sale_transactions SET status = 'paid' WHERE id = $1 AND status = 'pending'`, saleID)
+		if err != nil {
+			return fmt.Errorf("error marking sale as paid: %w", err)
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("error committing delivery update transaction: %w", err)
 	}
 
 	return nil

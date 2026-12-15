@@ -49,11 +49,11 @@ func (m *mockSaleStore) CreateSale(ctx context.Context, sale models.Sale) (*int,
 	return &id, nil
 }
 
-func (m *mockSaleStore) UpdateSale(ctx context.Context, sale models.Sale) error {
+func (m *mockSaleStore) UpdateSaleStatus(ctx context.Context, id int, status string) error {
 	if m.err != nil {
 		return m.err
 	}
-	m.updated = sale
+	m.updated = models.Sale{ID: id, Status: status}
 	return nil
 }
 
@@ -65,7 +65,34 @@ func (m *mockSaleStore) CancelSale(ctx context.Context, id int) error {
 	return nil
 }
 
+type mockSaleCustomerStore struct {
+	err error
+}
+
+func (m *mockSaleCustomerStore) ListCustomers(ctx context.Context, search string) (*[]models.Customer, error) {
+	return nil, m.err
+}
+
+func (m *mockSaleCustomerStore) GetCustomerByID(ctx context.Context, id int) (*models.Customer, error) {
+	if m.err != nil {
+		return nil, m.err
+	}
+	return &models.Customer{ID: id, FullName: "Test Customer"}, nil
+}
+
+func (m *mockSaleCustomerStore) CreateCustomer(ctx context.Context, c models.Customer) (*int, error) {
+	return nil, m.err
+}
+
+func (m *mockSaleCustomerStore) UpdateCustomer(ctx context.Context, c models.Customer) error {
+	return m.err
+}
+
 func TestServiceCreateSale(t *testing.T) {
+	validProducts := []models.SaleProduct{
+		{Product: models.Product{ID: 1}, WeightSold: decimal.NewFromFloat(1.5)},
+	}
+
 	testCases := []struct {
 		name      string
 		sale      models.Sale
@@ -75,36 +102,45 @@ func TestServiceCreateSale(t *testing.T) {
 		{
 			name: "success | create valid in_store sale",
 			sale: models.Sale{
-				TotalAmount: decimal.NewFromFloat(150.00),
-				Status:      "paid",
-				SaleType:    "in_store",
+				Status:       "paid",
+				SaleType:     "in_store",
+				SaleProducts: validProducts,
 			},
 			wantError: false,
 		},
 		{
-			name: "error | total_amount is zero",
+			name: "error | empty products",
 			sale: models.Sale{
-				TotalAmount: decimal.Zero,
-				Status:      "paid",
-				SaleType:    "in_store",
+				Status:   "paid",
+				SaleType: "in_store",
 			},
 			wantError: true,
 		},
 		{
 			name: "error | invalid sale_type",
 			sale: models.Sale{
-				TotalAmount: decimal.NewFromFloat(150.00),
-				Status:      "paid",
-				SaleType:    "pickup",
+				Status:       "paid",
+				SaleType:     "pickup",
+				SaleProducts: validProducts,
+			},
+			wantError: true,
+		},
+		{
+			name: "error | delivery without customer",
+			sale: models.Sale{
+				Status:       "pending",
+				SaleType:     "delivery",
+				SaleProducts: validProducts,
 			},
 			wantError: true,
 		},
 		{
 			name: "error | datastore failure",
 			sale: models.Sale{
-				TotalAmount: decimal.NewFromFloat(150.00),
-				Status:      "paid",
-				SaleType:    "delivery",
+				Status:       "paid",
+				SaleType:     "delivery",
+				Customer:     models.Customer{ID: 1},
+				SaleProducts: validProducts,
 			},
 			storeErr:  fmt.Errorf("db error"),
 			wantError: true,
@@ -114,7 +150,7 @@ func TestServiceCreateSale(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			mock := &mockSaleStore{err: tc.storeErr}
-			svc := NewSaleService(mock)
+			svc := NewSaleService(mock, &mockSaleCustomerStore{})
 
 			id, err := svc.CreateSale(context.Background(), tc.sale)
 			if (err != nil) != tc.wantError {
@@ -131,48 +167,27 @@ func TestServiceCreateSale(t *testing.T) {
 func TestServiceUpdateSale(t *testing.T) {
 	testCases := []struct {
 		name      string
-		sale      models.Sale
+		id        int
+		status    string
 		storeErr  error
 		wantError bool
 	}{
 		{
-			name: "success | update valid sale",
-			sale: models.Sale{
-				ID:          10,
-				TotalAmount: decimal.NewFromFloat(200.50),
-				Status:      "paid",
-				SaleType:    "delivery",
-			},
+			name:      "success | update valid sale status",
+			id:        10,
+			status:    "paid",
 			wantError: false,
 		},
 		{
-			name: "error | negative total_amount",
-			sale: models.Sale{
-				ID:          10,
-				TotalAmount: decimal.NewFromFloat(-50.00),
-				Status:      "paid",
-				SaleType:    "in_store",
-			},
+			name:      "error | invalid status",
+			id:        10,
+			status:    "unknown",
 			wantError: true,
 		},
 		{
-			name: "error | invalid status",
-			sale: models.Sale{
-				ID:          10,
-				TotalAmount: decimal.NewFromFloat(200.50),
-				Status:      "unknown",
-				SaleType:    "in_store",
-			},
-			wantError: true,
-		},
-		{
-			name: "error | datastore failure",
-			sale: models.Sale{
-				ID:          10,
-				TotalAmount: decimal.NewFromFloat(200.50),
-				Status:      "paid",
-				SaleType:    "in_store",
-			},
+			name:      "error | datastore failure",
+			id:        10,
+			status:    "paid",
 			storeErr:  fmt.Errorf("db error"),
 			wantError: true,
 		},
@@ -181,11 +196,11 @@ func TestServiceUpdateSale(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			mock := &mockSaleStore{err: tc.storeErr}
-			svc := NewSaleService(mock)
+			svc := NewSaleService(mock, &mockSaleCustomerStore{})
 
-			err := svc.UpdateSale(context.Background(), tc.sale)
+			err := svc.UpdateSaleStatus(context.Background(), tc.id, tc.status)
 			if (err != nil) != tc.wantError {
-				t.Fatalf("UpdateSale() error = %v, wantErr = %v", err, tc.wantError)
+				t.Fatalf("UpdateSaleStatus() error = %v, wantErr = %v", err, tc.wantError)
 			}
 		})
 	}
@@ -226,7 +241,7 @@ func TestServiceListSales(t *testing.T) {
 				sales: []models.Sale{{ID: 1, Status: "paid", SaleType: "in_store"}},
 				err:   tc.storeErr,
 			}
-			svc := NewSaleService(mock)
+			svc := NewSaleService(mock, &mockSaleCustomerStore{})
 
 			_, err := svc.ListSales(context.Background(), tc.status, tc.date)
 			if (err != nil) != tc.wantError {
@@ -263,7 +278,7 @@ func TestServiceGetSaleByID(t *testing.T) {
 			mock := &mockSaleStore{
 				sales: []models.Sale{{ID: 5, Status: "paid", SaleType: "in_store"}},
 			}
-			svc := NewSaleService(mock)
+			svc := NewSaleService(mock, &mockSaleCustomerStore{})
 
 			_, err := svc.GetSaleByID(context.Background(), tc.id)
 			if (err != nil) != tc.wantError {
@@ -296,7 +311,7 @@ func TestServiceCancelSale(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			mock := &mockSaleStore{err: tc.storeErr}
-			svc := NewSaleService(mock)
+			svc := NewSaleService(mock, &mockSaleCustomerStore{})
 
 			err := svc.CancelSale(context.Background(), tc.id)
 			if (err != nil) != tc.wantError {
