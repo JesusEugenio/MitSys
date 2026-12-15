@@ -1,0 +1,41 @@
+{{ define "content" }}
+<link rel="stylesheet" href="/static/css/home.css">
+
+<section class="home-header">
+    <span class="role-pill">{{ .RoleLabel }}</span>
+    <h2>¡Buen día{{ if .UserName }}, {{ .UserName }}{{ end }}!</h2>
+</section>
+
+<section class="home-stats">
+    <div class="stat-card stat-card-wide">
+        <span class="stat-label">VENTAS DEL DÍA</span>
+        <div class="stat-amount">${{ .TodaySalesTotal }} <span class="stat-currency">MXN</span></div>
+        <div class="stat-meta">{{ .TodayDate }}</div>
+        <div class="stat-breakdown">
+            <span>Mostrador: <strong>{{ .TodayInStoreCount }}</strong></span>
+            <span>Domicilio: <strong>{{ .TodayDeliveryCount }}</strong></span>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <span class="stat-label">PEDIDOS PENDIENTES</span>
+        <div class="stat-number">{{ .TotalPendingOrders }}</div>
+        <div class="stat-breakdown">
+            <span>En camino: <strong>{{ .InTransitOrders }}</strong></span>
+            <span>Por preparar: <strong>{{ .PendingOrders }}</strong></span>
+        </div>
+    </div>
+</section>
+
+<section class="home-actions-section">
+    <h3>Acciones Rápidas</h3>
+    <div class="quick-actions">
+        <a href="/sale/new" class="quick-action-btn">Registrar Venta</a>
+        <a href="/sale/new?sale_type=delivery" class="quick-action-btn">Nuevo Pedido</a>
+        <a href="/delivery" class="quick-action-btn">Ver Entregas</a>
+        <a href="/inventory" class="quick-action-btn">Ver Inventario</a>
+        <a href="/customers" class="quick-action-btn">Ver Clientes</a>
+        <a href="/users" class="quick-action-btn">Ver Usuarios</a>
+    </div>
+</section>
+{{ end }}

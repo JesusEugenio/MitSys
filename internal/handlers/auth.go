@@ -63,7 +63,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	htmx.Redirect(w, r, "/inventory/new")
+	htmx.Redirect(w, r, "/")
 }
 
 func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {

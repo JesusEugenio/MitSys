@@ -13,6 +13,7 @@ import (
 
 type Server struct {
 	router               *chi.Mux
+	homeHandler          *handlers.HomeHandler
 	inventoryHandler     *handlers.InventoryHandler
 	saleHandler          *handlers.SaleHandler
 	customerHandler      *handlers.CustomerHandler
@@ -21,9 +22,10 @@ type Server struct {
 	AuthHandler          *handlers.AuthHandler
 }
 
-func NewServer(invH *handlers.InventoryHandler, saleH *handlers.SaleHandler, cusH *handlers.CustomerHandler, delH *handlers.DeliveryOrderHandler, usersH *handlers.UsersHandler, authH *handlers.AuthHandler) *Server {
+func NewServer(homeH *handlers.HomeHandler, invH *handlers.InventoryHandler, saleH *handlers.SaleHandler, cusH *handlers.CustomerHandler, delH *handlers.DeliveryOrderHandler, usersH *handlers.UsersHandler, authH *handlers.AuthHandler) *Server {
 	return &Server{
 		router:               chi.NewRouter(),
+		homeHandler:          homeH,
 		inventoryHandler:     invH,
 		saleHandler:          saleH,
 		customerHandler:      cusH,
@@ -49,6 +51,7 @@ func (s *Server) Setup() *chi.Mux {
 	s.router.Group(func(r chi.Router) {
 		r.Use(auth.RequireAuth)
 
+		r.Get("/", s.homeHandler.Home)
 		r.Mount("/inventory", s.inventoryRoutes())
 		r.Mount("/sale", s.saleRoutes())
 		r.Mount("/customers", s.customerRoutes())
