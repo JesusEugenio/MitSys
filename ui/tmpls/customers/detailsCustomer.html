@@ -28,20 +28,8 @@
         </div>
 
         <div class="form-card-body-actions">
-            <button type="button"
-                    class="btn btn-secondary"
-                    hx-get="/customers"
-                    hx-target="#content"
-                    hx-push-url="true">
-                Volver al Directorio
-            </button>
-            <button type="button"
-                    class="btn btn-primary"
-                    hx-get="/customers/update/{{ .ID }}"
-                    hx-target="#content"
-                    hx-push-url="true">
-                Editar Cliente
-            </button>
+            <a href="/customers" class="btn btn-secondary">Volver al Directorio</a>
+            <a href="/customers/update/{{ .ID }}" class="btn btn-primary">Editar Cliente</a>
         </div>
     </div>
 </section>

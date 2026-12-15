@@ -3,13 +3,7 @@
 
 <div class="list-header">
     <h2>Directorio de Clientes</h2>
-    <button type="button"
-            class="btn btn-primary"
-            hx-get="/customers/new"
-            hx-target="#content"
-            hx-push-url="true">
-        + Nuevo Cliente
-    </button>
+    <a href="/customers/new" class="btn btn-primary">+ Nuevo Cliente</a>
 </div>
 
 <div class="customers-toolbar">
@@ -47,13 +41,7 @@
                     <td>{{ .Phone }}</td>
                     <td>{{ .Address }}</td>
                     <td class="actions-cell">
-                        <button type="button"
-                                class="btn btn-sm btn-secondary"
-                                hx-get="/customers/{{ .ID }}"
-                                hx-target="#content"
-                                hx-push-url="true">
-                            Ver
-                        </button>
+                        <a href="/customers/{{ .ID }}" class="btn btn-sm btn-secondary">Ver</a>
                     </td>
                 </tr>
                 {{ else }}
