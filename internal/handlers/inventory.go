@@ -86,6 +86,13 @@ func (h *InventoryHandler) CreateProduct(w http.ResponseWriter, r *http.Request)
 		http.Error(w, "error al crear un producto", http.StatusInternalServerError)
 		return
 	}
+
+	if r.Header.Get("HX-Request") == "true" {
+		w.Header().Set("HX-Redirect", "/inventory/")
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
 	http.Redirect(w, r, "/inventory/", http.StatusSeeOther)
 }
 
@@ -102,7 +109,7 @@ func (h *InventoryHandler) GetCatalog(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.Tmpl.Render(w, r, "inventory/catalog.html", products)
+	err = h.Tmpl.Render(w, r, "inventory/catalog.html", products)
 }
 
 func (h *InventoryHandler) ViewProduct(w http.ResponseWriter, r *http.Request) {
@@ -201,6 +208,13 @@ func (h *InventoryHandler) UpdateProduct(w http.ResponseWriter, r *http.Request)
 		http.Error(w, "error updating a product", http.StatusInternalServerError)
 		return
 	}
+
+	if r.Header.Get("HX-Request") == "true" {
+		w.Header().Set("HX-Redirect", "/inventory/")
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
 	http.Redirect(w, r, "/inventory/", http.StatusSeeOther)
 }
 
@@ -252,7 +266,15 @@ func (h *InventoryHandler) DeleteProduct(w http.ResponseWriter, r *http.Request)
 		http.Error(w, "error deleting a product", http.StatusInternalServerError)
 		return
 	}
+
+	if r.Header.Get("HX-Request") == "true" {
+		w.Header().Set("HX-Redirect", "/inventory/")
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
 	http.Redirect(w, r, "/inventory/", http.StatusSeeOther)
+
 }
 
 func (h *InventoryHandler) DeleteProductForm(w http.ResponseWriter, r *http.Request) {
