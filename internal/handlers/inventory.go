@@ -86,55 +86,19 @@ func (h *InventoryHandler) CreateProduct(w http.ResponseWriter, r *http.Request)
 		http.Error(w, "error al crear un producto", http.StatusInternalServerError)
 		return
 	}
+
+	if r.Header.Get("HX-Request") == "true" {
+		w.Header().Set("HX-Redirect", "/inventory/")
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	http.Redirect(w, r, "/inventory/", http.StatusSeeOther)
 }
 
 func (h *InventoryHandler) CreateProductForm(w http.ResponseWriter, r *http.Request) {
 	h.Tmpl.Render(w, r, "inventory/newProduct.html", nil)
 }
-
-/*func (h *InventoryHandler) UpdateProductPrice(w http.ResponseWriter, r *http.Request) {
-	err := r.ParseForm()
-	if err != nil {
-		http.Error(w, "error leyendo formulario", http.StatusBadRequest)
-		return
-	}
-
-	idStr := strings.TrimSpace(r.Form.Get("product_id"))
-	priceStr := strings.TrimSpace(r.Form.Get("price_per_kilo"))
-
-	if idStr == "" || priceStr == "" {
-		http.Error(w, "todos los campos son obligatorios", http.StatusBadRequest)
-		return
-	}
-
-	id, err := strconv.Atoi(idStr)
-	if err != nil || id <= 0 {
-		http.Error(w, "el ID del producto no es válido", http.StatusBadRequest)
-		return
-	}
-
-	newPrice, err := decimal.NewFromString(priceStr)
-	if err != nil {
-		http.Error(w, "el formato del precio debe ser numérico", http.StatusBadRequest)
-		return
-	}
-
-	if newPrice.LessThanOrEqual(decimal.Zero) {
-		http.Error(w, "el precio por kilo debe ser estrictamente mayor que cero", http.StatusBadRequest)
-		return
-	}
-
-	err = h.Service.UpdateProductPrice(r.Context(), id, newPrice)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-
-}*/
-
-/*func (h *InventoryHandler) UpdateProductPriceForm(w http.ResponseWriter, r *http.Request) {
-	h.Tmpl.Render(w, r, "inventory/updatePrice.html", nil)
-}*/
 
 func (h *InventoryHandler) GetCatalog(w http.ResponseWriter, r *http.Request) {
 	search := strings.TrimSpace(r.URL.Query().Get("search"))
@@ -145,7 +109,7 @@ func (h *InventoryHandler) GetCatalog(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.Tmpl.Render(w, r, "inventory/catalog.html", products)
+	err = h.Tmpl.Render(w, r, "inventory/catalog.html", products)
 }
 
 func (h *InventoryHandler) ViewProduct(w http.ResponseWriter, r *http.Request) {
@@ -244,6 +208,14 @@ func (h *InventoryHandler) UpdateProduct(w http.ResponseWriter, r *http.Request)
 		http.Error(w, "error updating a product", http.StatusInternalServerError)
 		return
 	}
+
+	if r.Header.Get("HX-Request") == "true" {
+		w.Header().Set("HX-Redirect", "/inventory/")
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	http.Redirect(w, r, "/inventory/", http.StatusSeeOther)
 }
 
 func (h *InventoryHandler) UpdateProductForm(w http.ResponseWriter, r *http.Request) {
@@ -294,7 +266,15 @@ func (h *InventoryHandler) DeleteProduct(w http.ResponseWriter, r *http.Request)
 		http.Error(w, "error deleting a product", http.StatusInternalServerError)
 		return
 	}
+
+	if r.Header.Get("HX-Request") == "true" {
+		w.Header().Set("HX-Redirect", "/inventory/")
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
 	http.Redirect(w, r, "/inventory/", http.StatusSeeOther)
+
 }
 
 func (h *InventoryHandler) DeleteProductForm(w http.ResponseWriter, r *http.Request) {

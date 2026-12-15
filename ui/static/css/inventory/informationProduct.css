@@ -1,0 +1,82 @@
+h2{
+    font-size: 35px;
+    font-weight: bold;
+}
+
+.product-information{
+    font-size: 30px;
+    line-height: 2;
+    background-color: white;
+    height: 90%;
+    width: 40%;
+    justify-content: center;
+    padding: 20px;
+    border-radius: 15px;
+
+}
+
+.information-field{
+    font-weight: bold;
+}
+
+.product-form{
+    background-color: #f2efff;
+    width: 900px;
+    height: 400px;
+    padding: 30px;
+    border: none;
+    border-radius: 10px;
+}
+
+.product-form label{
+    font-size: 20px;
+    font-weight: 600;
+    color: #15133c
+}
+
+.product-form input{
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 16px;
+    font-size: 16px;
+    background-color: #ffff;
+    border: 2px solid #d0d5dd;
+    border-radius: 10px;
+    margin: 5px;
+}
+
+.buttons{
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.buttons button {
+    color: white;
+    padding: 12px 18px;
+    font-size: 16px;
+    font-weight: 600;
+    border-radius: 9px;
+    cursor: pointer;
+    text-decoration: none;
+    border: none;
+    transition: background-color 0.15s ease;
+}
+    
+
+.buttons .edit-button{
+    background-color: #e83e38;
+}
+
+.buttons .delete-button{
+    background-color: #15133c;
+}
+
+.buttons .update-button{
+    background-color: #0e673d;
+}
+
+.buttons .return-button{
+    background-color: #3a3d42;
+}
