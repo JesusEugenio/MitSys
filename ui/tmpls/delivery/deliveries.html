@@ -1,8 +1,12 @@
 {{ define "content" }}
+<link rel="stylesheet" href="/static/css/deliveries.css">
 
-<h2>Pedidos a Domicilio</h2>
+<div class="list-header">
+    <h2>Pedidos a Domicilio</h2>
+    <a href="/delivery/new" class="btn btn-primary">+ Nuevo Pedido</a>
+</div>
 
-<div>
+<div class="delivery-toolbar">
     <label for="status">Filtrar por estado:</label>
     <select id="status"
             name="status"
@@ -19,65 +23,52 @@
     </select>
 </div>
 
-<br>
-
-<table id="delivery-table" border="1">
-    <thead>
-        <tr>
-            <th>ID</th>
-            <th>ID Venta</th>
-            <th>Cliente</th>
-            <th>Teléfono</th>
-            <th>Dirección</th>
-            <th>Total</th>
-            <th>Repartidor</th>
-            <th>Estado</th>
-            <th>Acciones</th>
-        </tr>
-    </thead>
-    <tbody>
-        {{ range . }}
-        <tr>
-            <td>{{ .ID }}</td>
-            <td>{{ .Sale.ID }}</td>
-            <td>{{ .Sale.Customer.FullName }}</td>
-            <td>{{ .Sale.Customer.Phone }}</td>
-            <td>{{ .Sale.Customer.Address }}</td>
-            <td>${{ .Sale.TotalAmount }}</td>
-            <td>
-                {{ if .User }}
-                    {{ .User.FullName }}
+<section id="delivery-table" class="table-card">
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Venta</th>
+                    <th>Cliente</th>
+                    <th>Teléfono</th>
+                    <th>Dirección</th>
+                    <th>Total</th>
+                    <th>Repartidor</th>
+                    <th>Estado</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {{ range . }}
+                <tr>
+                    <td>#{{ .Sale.ID }}</td>
+                    <td class="font-medium">{{ .Sale.Customer.FullName }}</td>
+                    <td>{{ .Sale.Customer.Phone }}</td>
+                    <td>{{ .Sale.Customer.Address }}</td>
+                    <td class="font-medium">${{ .Sale.TotalAmount }}</td>
+                    <td>
+                        {{ if .User }}
+                            {{ .User.FullName }}
+                        {{ else }}
+                            <span class="text-muted">Sin asignar</span>
+                        {{ end }}
+                    </td>
+                    <td>
+                        <span class="badge badge-delivery">{{ .DeliveryStatus }}</span>
+                    </td>
+                    <td class="actions-cell">
+                        <a href="/delivery/{{ .ID }}" class="btn btn-sm btn-secondary">Ver</a>
+                    </td>
+                </tr>
                 {{ else }}
-                    Sin asignar
+                <tr>
+                    <td colspan="9" class="empty-state">
+                        No se encontraron pedidos a domicilio registrados.
+                    </td>
+                </tr>
                 {{ end }}
-            </td>
-            <td>{{ .DeliveryStatus }}</td>
-            <td>
-                <button type="button"
-                        hx-get="/delivery/{{ .ID }}"
-                        hx-target="#content"
-                        hx-push-url="true">
-                    Ver
-                </button>
-            </td>
-        </tr>
-        {{ else }}
-        <tr>
-            <td colspan="9">No se encontraron pedidos a domicilio registrados.</td>
-        </tr>
-        {{ end }}
-    </tbody>
-</table>
-
-<br>
-
-<div>
-    <button type="button"
-            hx-get="/delivery/new"
-            hx-target="#content"
-            hx-push-url="true">
-        Registrar Nuevo Pedido
-    </button>
-</div>
-
+            </tbody>
+        </table>
+    </div>
+</section>
 {{ end }}
