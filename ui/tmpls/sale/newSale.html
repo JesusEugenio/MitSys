@@ -1,58 +1,60 @@
 {{ define "content" }}
+<link rel="stylesheet" href="/static/css/sales.css">
 
-<h2>Registrar Nueva Venta</h2>
-
-<form hx-post="/sale/new">
-    <label for="sale_type">Tipo de venta:</label>
-    <select id="sale_type" name="sale_type" required>
-        <option value="in_store">Mostrador (in_store)</option>
-        <option value="delivery">Domicilio (delivery)</option>
-    </select>
-
-    <label for="status">Estatus:</label>
-    <select id="status" name="status" required>
-        <option value="paid">Pagada (paid)</option>
-        <option value="pending">Pendiente (pending)</option>
-    </select>
-
-    <label for="customer_id">Cliente:</label>
-    <select id="customer_id" name="customer_id">
-        <option value="">Mostrador (sin cliente)</option>
-        {{ range .Customers }}
-        <option value="{{ .ID }}">{{ .FullName }} ({{ .Phone }})</option>
-        {{ end }}
-    </select>
-
-    <h3>Productos</h3>
-    <div id="products-list">
-        <div class="product-row">
-            <select name="product_id" required>
-                <option value="">Selecciona un corte</option>
-                {{ range .Products }}
-                <option value="{{ .ID }}">{{ .CutName }} - ${{ .PricePerKilo }}/kg (Stock: {{ .AvailableStock }} kg)</option>
-                {{ end }}
-            </select>
-            <input type="number" name="weight_sold" step="0.001" min="0.001" placeholder="Peso (kg)" required>
-        </div>
+<section class="form-card">
+    <div class="form-card-header">
+        <h2>Registrar Nueva Venta</h2>
     </div>
 
-    <button type="button" onclick="addProductRow()">Agregar otro producto</button>
-    <br><br>
-    <button type="submit">Guardar Venta</button>
-</form>
+    <form hx-post="/sale/new" class="form-card-body">
+        <div class="form-card-body-group">
+            <label for="sale_type">Tipo de venta:</label>
+            <select id="sale_type" name="sale_type" required>
+                <option value="in_store" {{ if ne .DefaultSaleType "delivery" }}selected{{ end }}>Mostrador (in_store)</option>
+                <option value="delivery" {{ if eq .DefaultSaleType "delivery" }}selected{{ end }}>Domicilio (delivery)</option>
+            </select>
+        </div>
 
-<script>
-function addProductRow() {
-    var list = document.getElementById("products-list");
-    var firstRow = list.querySelector(".product-row");
-    var newRow = firstRow.cloneNode(true);
-    newRow.querySelector("select").value = "";
-    newRow.querySelector("input").value = "";
-    list.appendChild(newRow);
-}
-</script>
+        <div class="form-card-body-group">
+            <label for="status">Estatus:</label>
+            <select id="status" name="status" required>
+                <option value="paid">Pagada (paid)</option>
+                <option value="pending">Pendiente (pending)</option>
+            </select>
+        </div>
 
-<br>
-<a href="/sale/">Volver al historial</a>
+        <div class="form-card-body-group">
+            <label for="customer_id">Cliente:</label>
+            <select id="customer_id" name="customer_id">
+                <option value="">Mostrador (sin cliente)</option>
+                {{ range .Customers }}
+                <option value="{{ .ID }}">{{ .FullName }} ({{ .Phone }})</option>
+                {{ end }}
+            </select>
+        </div>
 
+        <div class="form-card-body-group">
+            <label>Productos:</label>
+            <div id="products-list">
+                <div class="product-row">
+                    <select name="product_id" required>
+                        <option value="">Selecciona un corte</option>
+                        {{ range .Products }}
+                        <option value="{{ .ID }}">{{ .CutName }} - ${{ .PricePerKilo }}/kg (Stock: {{ .AvailableStock }} kg)</option>
+                        {{ end }}
+                    </select>
+                    <input type="number" name="weight_sold" step="any" min="0" placeholder="Peso (kg)" required>
+                </div>
+            </div>
+            <button type="button" class="btn btn-secondary" onclick="addProductRow()">+ Agregar otro producto</button>
+        </div>
+
+        <div class="form-card-body-actions">
+            <a href="/sale/" class="btn btn-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">Guardar Venta</button>
+        </div>
+    </form>
+</section>
+
+<script src="/static/js/sales.js"></script>
 {{ end }}

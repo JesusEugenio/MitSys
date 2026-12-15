@@ -104,11 +104,15 @@ func (h *SaleHandler) CreateSaleForm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	defaultSaleType := strings.TrimSpace(r.URL.Query().Get("sale_type"))
+
 	data := struct {
-		Products  []models.Product
-		Customers []models.Customer
+		Products        []models.Product
+		Customers       []models.Customer
+		DefaultSaleType string
 	}{
-		Products: products,
+		Products:        products,
+		DefaultSaleType: defaultSaleType,
 	}
 	if customers != nil {
 		data.Customers = *customers
