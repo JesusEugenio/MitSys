@@ -36,7 +36,7 @@
     <tbody>
         {{ range . }}
         <tr {{ if .AvailableStock.IsZero }}style="color: red;"{{ end }}>
-            <td class="text-muted">{{ .ID }}</td>
+            <td class="text-muted">#{{ .ID }}</td>
             <td class="font-medium">{{ .CutName }}</td>
             <td class="font-medium">${{ .PricePerKilo }}</td>
             <td class="font-medium">
