@@ -1,53 +1,53 @@
 {{ define "content" }}
+<link rel="stylesheet" href="/static/css/customers.css">
 
-<h2>Editar Cliente #{{ .ID }}</h2>
-
-<form hx-put="/customers/update/{{ .ID }}">
-    <div>
-        <label for="full_name">Nombre Completo:</label><br>
-        <input type="text"
-               id="full_name"
-               name="full_name"
-               value="{{ .FullName }}"
-               maxlength="60"
-               required>
+<section class="form-card">
+    <div class="form-card-header">
+        <h2>Editar Cliente #{{ .ID }}</h2>
     </div>
 
-    <br>
+    <form hx-put="/customers/update/{{ .ID }}" class="form-card-body">
+        <div class="form-card-body-group">
+            <label for="full_name">Nombre Completo:</label>
+            <input type="text"
+                   id="full_name"
+                   name="full_name"
+                   value="{{ .FullName }}"
+                   maxlength="60"
+                   required>
+        </div>
 
-    <div>
-        <label for="phone">Teléfono:</label><br>
-        <input type="text"
-               id="phone"
-               name="phone"
-               value="{{ .Phone }}"
-               maxlength="20"
-               required>
-    </div>
+        <div class="form-card-body-group">
+            <label for="phone">Teléfono:</label>
+            <input type="text"
+                   id="phone"
+                   name="phone"
+                   value="{{ .Phone }}"
+                   maxlength="20"
+                   required>
+        </div>
 
-    <br>
+        <div class="form-card-body-group">
+            <label for="address">Dirección:</label>
+            <textarea id="address"
+                      name="address"
+                      rows="3"
+                      maxlength="255"
+                      required>{{ .Address }}</textarea>
+        </div>
 
-    <div>
-        <label for="address">Dirección:</label><br>
-        <textarea id="address"
-                  name="address"
-                  rows="3"
-                  cols="40"
-                  maxlength="255"
-                  required>{{ .Address }}</textarea>
-    </div>
-
-    <br>
-
-    <div>
-        <button type="submit">Actualizar Cliente</button>
-        <button type="button"
-                hx-get="/customers"
-                hx-target="#content"
-                hx-push-url="true">
+        <div class="form-card-body-actions">
+            <button type="button"
+                    class="btn btn-secondary"
+                    hx-get="/customers"
+                    hx-target="#content"
+                    hx-push-url="true">
                 Cancelar
-        </button>
-    </div>
-</form>
-
+            </button>
+            <button type="submit" class="btn btn-primary">
+                Actualizar Cliente
+            </button>
+        </div>
+    </form>
+</section>
 {{ end }}
