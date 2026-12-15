@@ -40,7 +40,7 @@ func (s *usersService) SearchUserByID(ctx context.Context, id int) (*models.User
 	user, err := s.UsersStore.GetUserByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
-			return nil, fmt.Errorf("%w : %W", ErrUserNotFound, err)
+			return nil, fmt.Errorf("%w : %w", ErrUserNotFound, err)
 		}
 		return nil, fmt.Errorf("usersService.SearchUserByID : %w", err)
 	}
@@ -85,6 +85,10 @@ func (s *usersService) CreateUser(ctx context.Context, user models.User) error {
 }
 
 func (s *usersService) UpdateUser(ctx context.Context, user models.User) error {
+	switch {
+	case !isValidEmail(user.Email):
+		return ErrInvalidEmail
+	}
 	err := s.UsersStore.UpdateUser(ctx, user)
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {

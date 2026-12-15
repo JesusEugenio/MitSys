@@ -1,4 +1,16 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+
+:root {
+    --primary: #e83e38;
+    --bg-primary: #ffe9e8;
+    --secondary: #15133c;
+    --bg-secondary: #eeedff;
+    --tertiary: #c94d2b;
+    --bg-tertiary: #ffefeb;
+    --neutral: #3a3d42;
+    --bg-neutral: #e6e6e6;
+}
+
 * {
     margin: 0;
     padding: 0;
@@ -9,26 +21,70 @@
     font-style: normal;
 }
 
-
 body {
-    background: #e5e7eb;
-    }
+    background: var(--secondary);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+nav {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 10px 16px 2px;
+}
+
+nav button {
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    color: white;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+nav button:hover {
+    background: var(--primary);
+    border-color: var(--primary);
+}
 
 main {
+    flex: 1;
     display: flex;
-    justify-content: center;
+    flex-direction: column;
     align-items: center;
-    min-height: 100vh;
-    background: #f2fdff;
+    background: var(--bg-primary);
     margin: 8px;
+    padding: 40px 24px;
     border-radius: 10px;
 }
 
+.list-header {
+    width: 100%;
+    max-width: 1000px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.list-header h2 {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--secondary);
+}
+
 .form-card {
-    width: 600px;
+    width: 100%;
+    max-width: 600px;
     padding: 30px 40px;
-    background: #f2fff2;
-    border: 2px solid #050808;
+    background: var(--bg-secondary);
+    border: 2px solid var(--secondary);
     border-radius: 10px;
 }
 
@@ -66,12 +122,11 @@ main {
 }
 
 .form-card-body-group input {
-    background: #fffaf2;
+    background: var(--bg-neutral);
     width: 100%;
-    height: 100%;
     padding: 15px 20px;
     font-size: 19px;
-    border: 2px solid #999999;
+    border: 2px solid var(--neutral);
     border-radius: 9px;
 }
 
@@ -87,9 +142,12 @@ main {
     margin-top: 0.5rem;
 }
 
+/* Botones */
 .btn {
-    padding: 15px 20px;
-    font-size: 20px;
+    display: inline-block;
+    padding: 12px 18px;
+    font-size: 16px;
+    font-weight: 600;
     border-radius: 9px;
     cursor: pointer;
     text-decoration: none;
@@ -108,9 +166,122 @@ main {
 
 .btn-secondary {
     background-color: #5dabf0;
-    color: var(--text-main);
+    color: black;
 }
 
 .btn-secondary:hover {
     background-color: #1e7de3;
+}
+
+.btn-sm {
+    padding: 0.4rem 0.75rem;
+    font-size: 0.85rem;
+}
+
+/* Tabla */
+.table-card {
+    width: 100%;
+    max-width: 1000px;
+    margin: 0;
+    background: var(--bg-secondary);
+    border: 1px solid var(--secondary);
+    border-radius: 9px;
+    overflow: hidden;
+}
+
+.table-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 15px 20px;
+    border-bottom: 1px solid var(--secondary);
+}
+
+.table-header h2 {
+    margin: 0 0 10px;
+    color: black;
+    font-size: 25px;
+}
+
+.table-header p {
+    margin: 0;
+    color: black;
+    font-size: 15px;
+}
+
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 18px;
+}
+
+.data-table th {
+    padding: 0.85rem 1.5rem;
+    background-color: var(--bg-secondary);
+    color: black;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid var(--secondary);
+}
+
+.data-table td {
+    padding: 1rem 1.5rem;
+    color: black;
+    border-bottom: 1px solid var(--secondary);
+    vertical-align: middle;
+}
+
+.data-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.data-table tbody tr:hover td {
+    background-color: var(--secondary);
+    color: white;
+}
+
+.text-muted { color: #4b5563; }
+.font-medium { font-weight: 600; }
+.text-right { text-align: right; }
+
+/* Badges de roles */
+.badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.badge {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    border-radius: 9999px;
+}
+
+.badge-admin    { background: #dbeafe; color: #1d4ed8; }
+.badge-cashier  { background: #dcfce7; color: #15803d; }
+.badge-delivery { background: #fef3c7; color: #b45309; }
+.badge-none     { background: #f3f4f6; color: #6b7280; }
+
+/* Botones de acciones en tabla */
+.actions-cell {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 3rem 1.5rem !important;
+    color: black;
 }
