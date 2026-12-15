@@ -1,24 +1,41 @@
 {{ define "content" }}
+<link rel="stylesheet" href="/static/css/sales.css">
 
-<h2>Actualizar Estatus de Venta #{{ .ID }}</h2>
+<section class="form-card">
+    <div class="form-card-header">
+        <h2>Actualizar Estatus de Venta #{{ .ID }}</h2>
+    </div>
 
-<ul>
-    <li><strong>Total:</strong> ${{ .TotalAmount }}</li>
-    <li><strong>Tipo de venta:</strong> {{ .SaleType }}</li>
-    <li><strong>Cliente:</strong> {{ if .Customer.FullName }}{{ .Customer.FullName }}{{ else }}Mostrador{{ end }}</li>
-</ul>
+    <form hx-put="/sale/update/{{ .ID }}" class="form-card-body">
+        <div class="form-card-body-group">
+            <label>Total:</label>
+            <div class="detail-value">${{ .TotalAmount }}</div>
+        </div>
 
-<form hx-put="/sale/update/{{ .ID }}">
-    <label for="status">Estatus:</label>
-    <select id="status" name="status" required>
-        <option value="paid" {{ if eq .Status "paid" }}selected{{ end }}>Pagada (paid)</option>
-        <option value="pending" {{ if eq .Status "pending" }}selected{{ end }}>Pendiente (pending)</option>
-    </select>
+        <div class="form-card-body-group">
+            <label>Tipo de venta:</label>
+            <div class="detail-value">{{ .SaleType }}</div>
+        </div>
 
-    <button type="submit">Actualizar Estatus</button>
-</form>
+        <div class="form-card-body-group">
+            <label>Cliente:</label>
+            <div class="detail-value">
+                {{ if .Customer.FullName }}{{ .Customer.FullName }}{{ else }}Mostrador{{ end }}
+            </div>
+        </div>
 
-<br>
-<a href="/sale/">Volver al historial</a>
+        <div class="form-card-body-group">
+            <label for="status">Estatus:</label>
+            <select id="status" name="status" required>
+                <option value="paid" {{ if eq .Status "paid" }}selected{{ end }}>Pagada (paid)</option>
+                <option value="pending" {{ if eq .Status "pending" }}selected{{ end }}>Pendiente (pending)</option>
+            </select>
+        </div>
 
+        <div class="form-card-body-actions">
+            <a href="/sale/" class="btn btn-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary">Actualizar Estatus</button>
+        </div>
+    </form>
+</section>
 {{ end }}
