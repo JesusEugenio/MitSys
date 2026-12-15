@@ -29,7 +29,7 @@ func (h *InventoryHandler) CreateProduct(w http.ResponseWriter, r *http.Request)
 
 	err := r.ParseForm()
 	if err != nil {
-		http.Error(w, "error leyendo formulario", http.StatusBadRequest)
+		http.Error(w, "error reading the form", http.StatusBadRequest)
 		return
 	}
 
@@ -38,17 +38,17 @@ func (h *InventoryHandler) CreateProduct(w http.ResponseWriter, r *http.Request)
 	availableStockStr := strings.TrimSpace(r.Form.Get("available_stock"))
 
 	if cutName == "" {
-		http.Error(w, "el nombre del corte es obligatoria", http.StatusBadRequest)
+		http.Error(w, "cut name is requiered", http.StatusBadRequest)
 		return
 	}
 
 	if pricePerKiloStr == "" {
-		http.Error(w, "el precio por kilo es obligatorio", http.StatusBadRequest)
+		http.Error(w, "price-per-kilo is requiered", http.StatusBadRequest)
 		return
 	}
 
 	if availableStockStr == "" {
-		http.Error(w, "el stock disponlible es obligatorio", http.StatusBadRequest)
+		http.Error(w, "available stock is requiered", http.StatusBadRequest)
 		return
 	}
 
@@ -56,24 +56,24 @@ func (h *InventoryHandler) CreateProduct(w http.ResponseWriter, r *http.Request)
 
 	if err != nil {
 		slog.Error("error creating pricePerKilo decimal", "error", err)
-		http.Error(w, "el formato del precio por kilo es incorrecto", http.StatusBadRequest)
+		http.Error(w, "the price-per-kilo format is incorrect", http.StatusBadRequest)
 		return
 	}
 
 	if pricePerKilo.LessThanOrEqual(decimal.Zero) {
-		http.Error(w, "el precio por kilo debe ser mayor que cero", http.StatusBadRequest)
+		http.Error(w, "price per kilo must be greater than zero", http.StatusBadRequest)
 		return
 	}
 
 	availableStock, err := decimal.NewFromString(availableStockStr)
 
 	if err != nil {
-		http.Error(w, "el formato del stock disponlible es incorrecto", http.StatusBadRequest)
+		http.Error(w, "the available stock format is incorrect", http.StatusBadRequest)
 		return
 	}
 
 	if availableStock.LessThan(decimal.Zero) {
-		http.Error(w, "el stock disponible debe no puede ser negativo", http.StatusBadRequest)
+		http.Error(w, "available stock must be greater than zero", http.StatusBadRequest)
 		return
 	}
 
@@ -83,7 +83,7 @@ func (h *InventoryHandler) CreateProduct(w http.ResponseWriter, r *http.Request)
 
 	_, err = h.Service.CreateProduct(r.Context(), newProduct)
 	if err != nil {
-		http.Error(w, "error al crear un producto", http.StatusInternalServerError)
+		http.Error(w, "error creating product", http.StatusInternalServerError)
 		return
 	}
 
@@ -105,7 +105,7 @@ func (h *InventoryHandler) GetCatalog(w http.ResponseWriter, r *http.Request) {
 
 	products, err := h.Service.SearchProducts(r.Context(), search)
 	if err != nil {
-		http.Error(w, "error al consultar el catálogo de productos", http.StatusInternalServerError)
+		http.Error(w, "error while querying the product catalog", http.StatusInternalServerError)
 		return
 	}
 

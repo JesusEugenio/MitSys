@@ -11,7 +11,6 @@ import (
 
 var (
 	ErrSaleNotFound         = store.ErrSaleNotFound
-	ErrProductNotFound      = store.ErrProductNotFound
 	ErrInsufficientStock    = store.ErrInsufficientStock
 	ErrSaleAlreadyCancelled = store.ErrSaleAlreadyCancelled
 )

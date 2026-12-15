@@ -15,4 +15,6 @@ var (
 	ErrCustomerFullNameTooLong = errors.New("customer full name too long")
 	ErrCustomerAddressTooLong  = errors.New("customer address too long")
 	ErrCustomerPhoneTooLong    = errors.New("customer phone too long")
+
+	ErrProductNotFound = errors.New("product not found")
 )
